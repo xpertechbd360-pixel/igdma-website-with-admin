@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-ink: #202124;
+  --color-ink-secondary: #5f6368;
+  --color-ink-muted: #70757a;
+  --color-surface: #f8f9fa;
+  --color-surface-variant: #f1f3f4;
+  --color-hairline: #dadce0;
+  --color-hairline-subtle: #e8eaed;
+
+  --color-g-blue: #1a73e8;
+  --color-g-blue-hover: #1765cc;
+  --color-g-blue-tint: #e8f0fe;
+  --color-g-blue-ink: #174ea6;
+  --color-g-green: #1e8e3e;
+  --color-g-green-tint: #e6f4ea;
+  --color-g-yellow: #f9ab00;
+  --color-g-yellow-tint: #fef7e0;
+  --color-g-red: #d93025;
+  --color-g-red-tint: #fce8e6;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background-color: #ffffff;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    &:focus-visible {
+      outline: 2px solid #1a73e8;
+      outline-offset: 2px;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes kenBurnsSlow {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.07) translate3d(-1.5%, -0.8%, 0);
+  }
+}
+
+@keyframes panelFadeIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes subtleProgress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-ken-burns {
+  animation: kenBurnsSlow 9s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+}
+
+.animate-panel-in {
+  animation: panelFadeIn 0.26s cubic-bezier(0.05, 0.7, 0.1, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ken-burns,
+  .animate-panel-in {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  html {
+    scroll-behavior: auto !important;
+  }
+}

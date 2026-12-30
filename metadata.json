@@ -1,0 +1,6 @@
+{
+  "name": "IGDMA",
+  "description": "International Growth & Digital Marketing Agency (igdma.com) — SEO-focused full-service digital marketing agency specializing in SEO, AI Search Optimization (GEO), paid media, social media, and web development.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

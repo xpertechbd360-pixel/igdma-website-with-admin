@@ -1,0 +1,456 @@
+{
+  "entities": {
+    "Post": {
+      "title": "Blog Post",
+      "description": "CMS blog article displayed on /insights and /insights/:id with optional RankMath Pro+ SEO metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "publishedDate": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "readTime": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "featured": { "type": "boolean" },
+        "editorsPick": { "type": "boolean" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "deck": { "type": "string", "maxLength": 600 },
+        "excerpt": { "type": "string", "maxLength": 500 },
+        "author": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "authorRole": { "type": "string", "maxLength": 120 },
+        "authorLocation": { "type": "string", "maxLength": 100 },
+        "image": { "type": "string", "maxLength": 2048 },
+        "quickSummary": { "type": "array" },
+        "keyStat": { "type": "object" },
+        "pullQuote": { "type": "object" },
+        "sections": { "type": "array" },
+        "checklist": { "type": "array" },
+        "topics": { "type": "array" },
+        "status": { "type": "string", "enum": ["published", "draft"] },
+        "seo": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "category",
+        "publishedDate",
+        "readTime",
+        "title",
+        "deck",
+        "excerpt",
+        "author",
+        "authorRole",
+        "authorLocation",
+        "image",
+        "quickSummary",
+        "keyStat",
+        "pullQuote",
+        "sections",
+        "checklist",
+        "topics",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Service": {
+      "title": "Agency Service",
+      "description": "Service catalog item managed from /admin with optional RankMath Pro+ SEO metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "index": { "type": "string", "maxLength": 16 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "categoryLabel": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "shortDescription": { "type": "string", "maxLength": 500 },
+        "fullDescription": { "type": "string", "maxLength": 2500 },
+        "whoItsFor": { "type": "string", "maxLength": 500 },
+        "flagship": { "type": "boolean" },
+        "metaNote": { "type": "string", "maxLength": 200 },
+        "deliverables": { "type": "array" },
+        "processSteps": { "type": "array" },
+        "stack": { "type": "array" },
+        "timeline": { "type": "string", "maxLength": 100 },
+        "typicalOutcome": { "type": "string", "maxLength": 200 },
+        "image": { "type": "string", "maxLength": 2048 },
+        "faq": { "type": "object" },
+        "enabled": { "type": "boolean" },
+        "seo": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "index",
+        "category",
+        "categoryLabel",
+        "title",
+        "shortDescription",
+        "fullDescription",
+        "whoItsFor",
+        "metaNote",
+        "deliverables",
+        "processSteps",
+        "stack",
+        "timeline",
+        "typicalOutcome",
+        "faq",
+        "enabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CaseStudy": {
+      "title": "Case Study",
+      "description": "Client growth portfolio story managed live from /admin and rendered on Home, /results, and /results/:id.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "client": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "industry": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["ecommerce", "saas", "healthcare", "paid"] },
+        "timeframe": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "headline": { "type": "string", "minLength": 1, "maxLength": 220 },
+        "challenge": { "type": "string", "maxLength": 1500 },
+        "strategy": { "type": "string", "maxLength": 1500 },
+        "summary": { "type": "string", "maxLength": 1500 },
+        "metricPrimary": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "metricPrimaryLabel": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "metricSecondary": { "type": "string", "maxLength": 40 },
+        "metricSecondaryLabel": { "type": "string", "maxLength": 100 },
+        "servicesUsed": { "type": "array" },
+        "image": { "type": "string", "maxLength": 2048 },
+        "featured": { "type": "boolean" },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "client",
+        "industry",
+        "category",
+        "timeframe",
+        "headline",
+        "challenge",
+        "strategy",
+        "summary",
+        "metricPrimary",
+        "metricPrimaryLabel",
+        "metricSecondary",
+        "metricSecondaryLabel",
+        "servicesUsed",
+        "featured",
+        "enabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Lead": {
+      "title": "CRM Lead",
+      "description": "Free Audit & Contact inquiry stored with strict PII isolation (admin-only reads).",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "website": { "type": "string", "maxLength": 256 },
+        "services": { "type": "array" },
+        "budget": { "type": "string", "maxLength": 80 },
+        "message": { "type": "string", "maxLength": 2000 },
+        "source": { "type": "string", "enum": ["Audit Form", "Manual Entry"] },
+        "status": { "type": "string", "enum": ["New", "Contacted", "Proposal", "Won", "Closed"] },
+        "internalNotes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "email",
+        "phone",
+        "website",
+        "services",
+        "budget",
+        "message",
+        "source",
+        "status",
+        "internalNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Media": {
+      "title": "Media Asset",
+      "description": "External or local image reference registered in the CMS Media Library.",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 2048 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "builtIn": { "type": "boolean" },
+        "addedAt": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["label", "url", "category", "addedAt", "createdAt"]
+    },
+    "SiteSettings": {
+      "title": "Site Settings",
+      "description": "Global IGDMA brand, hero, contact, and social configuration synced to live site.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "domain": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "tagline": { "type": "string", "maxLength": 400 },
+        "heroEyebrow": { "type": "string", "maxLength": 160 },
+        "heroHeadline": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "heroSubheadline": { "type": "string", "maxLength": 600 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "whatsappDisplay": { "type": "string", "maxLength": 40 },
+        "whatsappUrl": { "type": "string", "maxLength": 256 },
+        "address": { "type": "string", "maxLength": 240 },
+        "officeHours": { "type": "string", "maxLength": 120 },
+        "facebook": { "type": "string", "maxLength": 256 },
+        "instagram": { "type": "string", "maxLength": 256 },
+        "youtube": { "type": "string", "maxLength": 256 },
+        "pinterest": { "type": "string", "maxLength": 256 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "brandName",
+        "fullName",
+        "domain",
+        "tagline",
+        "heroEyebrow",
+        "heroHeadline",
+        "heroSubheadline",
+        "email",
+        "phone",
+        "whatsappDisplay",
+        "whatsappUrl",
+        "address",
+        "officeHours",
+        "facebook",
+        "instagram",
+        "youtube",
+        "pinterest",
+        "updatedAt"
+      ]
+    },
+    "GlobalSeoConfig": {
+      "title": "Global SEO Configuration",
+      "description": "Site-wide RankMath Pro+ SEO templates, verification codes, Knowledge Graph, sitemap, robots, AI/GEO, and llms.txt settings.",
+      "type": "object",
+      "properties": {
+        "titleSeparator": { "type": "string", "maxLength": 8 },
+        "homeTitle": { "type": "string", "maxLength": 160 },
+        "homeDescription": { "type": "string", "maxLength": 400 },
+        "postTitleTemplate": { "type": "string", "maxLength": 160 },
+        "serviceTitleTemplate": { "type": "string", "maxLength": 160 },
+        "defaultOgImage": { "type": "string", "maxLength": 2048 },
+        "twitterHandle": { "type": "string", "maxLength": 64 },
+        "googleVerification": { "type": "string", "maxLength": 160 },
+        "bingVerification": { "type": "string", "maxLength": 160 },
+        "yandexVerification": { "type": "string", "maxLength": 160 },
+        "pinterestVerification": { "type": "string", "maxLength": 160 },
+        "baiduVerification": { "type": "string", "maxLength": 160 },
+        "orgType": { "type": "string", "maxLength": 64 },
+        "orgName": { "type": "string", "maxLength": 160 },
+        "orgAlternateName": { "type": "string", "maxLength": 200 },
+        "orgLogo": { "type": "string", "maxLength": 2048 },
+        "priceRange": { "type": "string", "maxLength": 40 },
+        "streetAddress": { "type": "string", "maxLength": 240 },
+        "locality": { "type": "string", "maxLength": 100 },
+        "postalCode": { "type": "string", "maxLength": 32 },
+        "country": { "type": "string", "maxLength": 64 },
+        "latitude": { "type": "string", "maxLength": 32 },
+        "longitude": { "type": "string", "maxLength": 32 },
+        "openingHours": { "type": "string", "maxLength": 120 },
+        "foundingDate": { "type": "string", "maxLength": 32 },
+        "founders": { "type": "array" },
+        "areaServed": { "type": "string", "maxLength": 120 },
+        "sameAs": { "type": "array" },
+        "includePosts": { "type": "boolean" },
+        "includeServices": { "type": "boolean" },
+        "includeStaticPages": { "type": "boolean" },
+        "includeImages": { "type": "boolean" },
+        "excludedPaths": { "type": "array" },
+        "defaultChangeFreq": { "type": "string", "maxLength": 24 },
+        "defaultPriority": { "type": "string", "maxLength": 8 },
+        "robotsTxtCustom": { "type": "string", "maxLength": 4000 },
+        "aiCrawlersPolicy": { "type": "string", "enum": ["allowAll", "allowSearchOnly", "restrictTraining"] },
+        "enableLlmsTxt": { "type": "boolean" },
+        "brandEntityBio": { "type": "string", "maxLength": 2000 },
+        "llmsTxtCustomNotes": { "type": "string", "maxLength": 4000 },
+        "hreflangEntries": { "type": "array" },
+        "enable404Monitor": { "type": "boolean" },
+        "enableClientRedirects": { "type": "boolean" },
+        "autoInternalLinking": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["updatedAt"]
+    },
+    "IntegrationsConfig": {
+      "title": "Google Integrations & Site Chrome Configuration",
+      "description": "GA4, GTM, Google Ads, Microsoft Clarity, announcement banner, primary header CTA, footer newsletter/CTA, and site maintenance state.",
+      "type": "object",
+      "properties": {
+        "ga4MeasurementId": { "type": "string", "maxLength": 32 },
+        "gtmContainerId": { "type": "string", "maxLength": 32 },
+        "googleAdsConversionId": { "type": "string", "maxLength": 40 },
+        "clarityProjectId": { "type": "string", "maxLength": 32 },
+        "enableFirstPartyAnalytics": { "type": "boolean" },
+        "announcementEnabled": { "type": "boolean" },
+        "announcementText": { "type": "string", "maxLength": 180 },
+        "announcementCtaLabel": { "type": "string", "maxLength": 40 },
+        "announcementCtaPath": { "type": "string", "maxLength": 256 },
+        "headerCtaLabel": { "type": "string", "maxLength": 40 },
+        "headerCtaPath": { "type": "string", "maxLength": 256 },
+        "footerNewsletterHeading": { "type": "string", "maxLength": 120 },
+        "maintenanceNoticeEnabled": { "type": "boolean" },
+        "maintenanceNoticeText": { "type": "string", "maxLength": 240 },
+        "customHeadMeta": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["updatedAt"]
+    },
+    "SeoRedirect": {
+      "title": "SEO Redirect Rule",
+      "description": "301/302/307/410/451 redirect rules applied at runtime and exportable to server configs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sourcePath": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "targetUrl": { "type": "string", "maxLength": 2048 },
+        "code": { "type": "string", "enum": ["301", "302", "307", "410", "451"] },
+        "matchType": { "type": "string", "enum": ["exact", "prefix", "regex"] },
+        "enabled": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "hits": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sourcePath", "targetUrl", "code", "matchType", "enabled", "notes", "hits", "createdAt", "updatedAt"]
+    },
+    "InternalLinkRule": {
+      "title": "Internal Link Rule",
+      "description": "Auto keyword-to-URL internal linking rule for topical authority and orphan page elimination.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "keyword": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "targetPath": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "titleAttr": { "type": "string", "maxLength": 160 },
+        "maxPerPage": { "type": "number" },
+        "nofollow": { "type": "boolean" },
+        "openInNewTab": { "type": "boolean" },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "keyword", "targetPath", "titleAttr", "maxPerPage", "nofollow", "openInNewTab", "enabled", "createdAt", "updatedAt"]
+    },
+    "NotFoundLog": {
+      "title": "404 Monitor Log",
+      "description": "Broken route capture log; public create-only for live tracking, admin-only reads and cleanup.",
+      "type": "object",
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "referrer": { "type": "string", "maxLength": 512 },
+        "hits": { "type": "number" },
+        "lastSeen": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["path", "referrer", "hits", "lastSeen", "createdAt"]
+    },
+    "PageEvent": {
+      "title": "First-Party Analytics Event",
+      "description": "Anonymized visitor pageview and CTA conversion events written once per session route and readable exclusively by admins.",
+      "type": "object",
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "eventType": { "type": "string", "enum": ["pageview", "cta_click", "audit_submit"] },
+        "referrer": { "type": "string", "maxLength": 256 },
+        "device": { "type": "string", "enum": ["desktop", "mobile", "tablet"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["path", "eventType", "referrer", "device", "createdAt"]
+    },
+    "ActivityLog": {
+      "title": "Admin Activity Audit Log",
+      "description": "Immutable admin workspace audit trail recording actor UID, email, action, target, and timestamp.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string", "format": "email", "maxLength": 180 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "target": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "details": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "target", "details", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "Admin User",
+      "description": "Approved administrator UID grant for RBAC enforcement.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "addedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "addedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/Post" },
+      "description": "Public reads for published posts; full CRUD restricted to verified admins."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/Service" },
+      "description": "Public reads for enabled services; full CRUD restricted to verified admins."
+    },
+    "/caseStudies/{studyId}": {
+      "schema": { "$ref": "#/entities/CaseStudy" },
+      "description": "Public reads for enabled client case studies; full CRUD restricted to verified admins."
+    },
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "Public create for contact/audit form submissions; read/update/delete strictly admin-only."
+    },
+    "/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/Media" },
+      "description": "Admin-only Media Library asset registry."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Global site ('site'), SEO ('seo'), and integrations ('integrations') configuration documents readable publicly; writes restricted to admins."
+    },
+    "/redirects/{redirectId}": {
+      "schema": { "$ref": "#/entities/SeoRedirect" },
+      "description": "Public reads for active redirect rules; CRUD restricted to verified admins."
+    },
+    "/linkRules/{ruleId}": {
+      "schema": { "$ref": "#/entities/InternalLinkRule" },
+      "description": "Public reads for active auto internal link rules; CRUD restricted to verified admins."
+    },
+    "/notFoundLogs/{logId}": {
+      "schema": { "$ref": "#/entities/NotFoundLog" },
+      "description": "Live 404 monitor logs with validated public create and strictly admin-only reads/deletes."
+    },
+    "/pageEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/PageEvent" },
+      "description": "First-party anonymized pageview/conversion events with validated public create and strictly admin-only reads/cleanup."
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Immutable Google Admin-style audit logs writable and readable strictly by verified admins."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin RBAC grant documents managed exclusively by existing verified admins."
+    }
+  }
+}
