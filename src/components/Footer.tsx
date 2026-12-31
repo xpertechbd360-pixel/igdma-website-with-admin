@@ -3,13 +3,15 @@ import { ServiceCategory } from '../data/agencyData';
 import { useCms } from '../lib/cmsStore';
 
 interface FooterProps {
+  currentPath?: string;
   onNavigate: (path: string) => void;
   onSelectCategory?: (category: ServiceCategory) => void;
 }
 
-export function Footer({ onNavigate, onSelectCategory }: FooterProps) {
-  const { settings, integrations } = useCms();
+export function Footer({ currentPath = '/', onNavigate, onSelectCategory }: FooterProps) {
+  const { settings, integrations, pageControl, publishedCustomPages, addSubscriber } = useCms();
   const [email, setEmail] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,20 +22,35 @@ export function Footer({ onNavigate, onSelectCategory }: FooterProps) {
     { label: 'Pinterest', href: settings.pinterest },
   ].filter((item) => Boolean(item.href));
 
+  const footerAgencyPages = [...pageControl.pages]
+    .filter((p) => p.showInFooter && p.status !== 'hidden' && p.path !== '/services' && p.path !== '/contact')
+    .sort((a, b) => a.navOrder - b.navOrder);
+
+  const footerCustomPages = publishedCustomPages.filter((p) => p.showInFooter);
+
   const jumpToCategory = (category: ServiceCategory) => {
     onSelectCategory?.(category);
     onNavigate('/services');
   };
 
-  const handleSubscribe = (event: FormEvent) => {
+  const handleSubscribe = async (event: FormEvent) => {
     event.preventDefault();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    const cleaned = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
       setError('Enter a valid email address.');
       return;
     }
     setError(null);
-    setSubscribed(true);
-    setEmail('');
+    setSubmitting(true);
+    try {
+      await addSubscriber(cleaned, 'Footer Newsletter', currentPath);
+      setSubscribed(true);
+      setEmail('');
+    } catch {
+      setError('Could not complete subscription. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -85,7 +102,11 @@ export function Footer({ onNavigate, onSelectCategory }: FooterProps) {
                   You’re subscribed to our monthly briefing.
                 </p>
               ) : (
-                <form onSubmit={handleSubscribe} noValidate className="flex gap-2 max-w-xs">
+                <form
+                  onSubmit={(e) => void handleSubscribe(e)}
+                  noValidate
+                  className="flex gap-2 max-w-xs"
+                >
                   <label htmlFor="footer-email" className="sr-only">
                     Email address for newsletter
                   </label>
@@ -99,9 +120,10 @@ export function Footer({ onNavigate, onSelectCategory }: FooterProps) {
                   />
                   <button
                     type="submit"
-                    className="h-10 px-4 rounded-full bg-[#202124] text-white text-[13px] font-medium hover:bg-[#3C4043] transition-colors shrink-0 cursor-pointer"
+                    disabled={submitting}
+                    className="h-10 px-4 rounded-full bg-[#202124] text-white text-[13px] font-medium hover:bg-[#3C4043] disabled:opacity-60 transition-colors shrink-0 cursor-pointer"
                   >
-                    Join
+                    {submitting ? 'Joining…' : 'Join'}
                   </button>
                 </form>
               )}
@@ -157,55 +179,26 @@ export function Footer({ onNavigate, onSelectCategory }: FooterProps) {
 
           <div className="md:col-span-2 space-y-2.5 text-[14px]">
             <h3 className="font-display font-semibold text-[#202124] mb-3">Agency</h3>
-            <button
-              type="button"
-              onClick={() => onNavigate('/solutions')}
-              className="block text-left text-[#5F6368] hover:text-[#202124] cursor-pointer"
-            >
-              Solutions
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('/results')}
-              className="block text-left text-[#5F6368] hover:text-[#202124] cursor-pointer"
-            >
-              Projects &amp; Work
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('/tools')}
-              className="block text-left text-[#5F6368] hover:text-[#202124] cursor-pointer"
-            >
-              Free Tools
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('/pricing')}
-              className="block text-left text-[#5F6368] hover:text-[#202124] cursor-pointer"
-            >
-              Pricing
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('/insights')}
-              className="block text-left text-[#5F6368] hover:text-[#202124] cursor-pointer"
-            >
-              Blog
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('/about')}
-              className="block text-left text-[#5F6368] hover:text-[#202124] cursor-pointer"
-            >
-              About Us
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('/careers')}
-              className="block text-left text-[#5F6368] hover:text-[#202124] cursor-pointer"
-            >
-              Careers
-            </button>
+            {footerAgencyPages.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => onNavigate(p.path)}
+                className="block text-left text-[#5F6368] hover:text-[#202124] cursor-pointer"
+              >
+                {p.label}
+              </button>
+            ))}
+            {footerCustomPages.map((cp) => (
+              <button
+                key={cp.id}
+                type="button"
+                onClick={() => onNavigate(`/p/${cp.id}`)}
+                className="block text-left text-[#5F6368] hover:text-[#202124] cursor-pointer"
+              >
+                {cp.navLabel || cp.title}
+              </button>
+            ))}
           </div>
 
           <div className="md:col-span-3 space-y-2.5 text-[14px]">

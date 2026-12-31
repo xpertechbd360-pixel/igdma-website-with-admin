@@ -15,6 +15,7 @@ export type RouteMatch =
   | { page: 'careers' }
   | { page: 'contact' }
   | { page: 'blueprint' }
+  | { page: 'custom-page'; id: string }
   | { page: 'admin' };
 
 function getPathFromHash(): string {
@@ -34,9 +35,12 @@ export function parseRoute(pathname: string): RouteMatch {
     return { page: 'service-detail', slug: clean.slice('/services/'.length) };
   }
   if (clean === '/solutions') return { page: 'solutions' };
-  if (clean === '/results') return { page: 'results' };
+  if (clean === '/results' || clean === '/case-studies') return { page: 'results' };
   if (clean.startsWith('/results/')) {
     return { page: 'result-detail', id: clean.slice('/results/'.length) };
+  }
+  if (clean.startsWith('/case-studies/')) {
+    return { page: 'result-detail', id: clean.slice('/case-studies/'.length) };
   }
   if (clean === '/tools') return { page: 'tools' };
   if (clean === '/insights') return { page: 'insights' };
@@ -49,6 +53,13 @@ export function parseRoute(pathname: string): RouteMatch {
   if (clean === '/contact') return { page: 'contact' };
   if (clean === '/blueprint') return { page: 'blueprint' };
   if (clean === '/admin' || clean.startsWith('/admin/')) return { page: 'admin' };
+  if (clean.startsWith('/p/')) {
+    return { page: 'custom-page', id: clean.slice('/p/'.length) };
+  }
+  const singleSegment = clean.slice(1);
+  if (/^[a-zA-Z0-9_-]+$/.test(singleSegment)) {
+    return { page: 'custom-page', id: singleSegment };
+  }
   return { page: 'home' };
 }
 

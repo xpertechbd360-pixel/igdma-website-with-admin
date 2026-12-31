@@ -29,8 +29,20 @@ interface AdminLeadsProps {
 }
 
 export function AdminLeads({ initialLeadId, onClearInitialLead, onNotify }: AdminLeadsProps) {
-  const { leads, addLead, updateLead, deleteLead, exportLeadsCsv } = useCms();
+  const {
+    leads,
+    addLead,
+    updateLead,
+    deleteLead,
+    exportLeadsCsv,
+    subscribers,
+    deleteSubscriber,
+    exportSubscribersCsv,
+  } = useCms();
 
+  const [crmSection, setCrmSection] = useState<'leads' | 'subscribers'>('leads');
+  const [subSearch, setSubSearch] = useState('');
+  const [confirmDeleteSubId, setConfirmDeleteSubId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'table' | 'board'>('table');
   const [statusFilter, setStatusFilter] = useState<'All' | LeadStatus>('All');
   const [search, setSearch] = useState('');
@@ -136,102 +148,248 @@ export function AdminLeads({ initialLeadId, onClearInitialLead, onNotify }: Admi
     return digits ? `https://wa.me/${digits}` : null;
   };
 
+  const filteredSubscribers = useMemo(() => {
+    const q = subSearch.trim().toLowerCase();
+    if (!q) return subscribers;
+    return subscribers.filter((sub) =>
+      `${sub.email} ${sub.source} ${sub.pagePath}`.toLowerCase().includes(q)
+    );
+  }, [subscribers, subSearch]);
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-[22px] font-semibold tracking-[-0.02em] text-[#202124]">
-            CRM leads
+            CRM Leads &amp; Subscribers
           </h1>
           <p className="text-[13px] text-[#5F6368] mt-0.5">
-            {leads.length} total inquiries · {leads.filter((l) => l.status === 'New').length} new
+            {leads.length} inquiries ({leads.filter((l) => l.status === 'New').length} new) ·{' '}
+            {subscribers.length} newsletter subscribers
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 p-1 bg-[#F1F3F4] rounded-lg">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 p-1 bg-[#F1F3F4] rounded-lg text-[12.5px]">
             <button
               type="button"
-              onClick={() => setViewMode('table')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[12.5px] font-medium cursor-pointer ${
-                viewMode === 'table' ? 'bg-white text-[#202124] shadow-sm' : 'text-[#5F6368]'
+              onClick={() => setCrmSection('leads')}
+              className={`px-3 py-1 rounded-md font-medium cursor-pointer ${
+                crmSection === 'leads' ? 'bg-white text-[#202124] shadow-sm' : 'text-[#5F6368]'
               }`}
             >
-              <List className="w-3.5 h-3.5" />
-              Table
+              Leads ({leads.length})
             </button>
             <button
               type="button"
-              onClick={() => setViewMode('board')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[12.5px] font-medium cursor-pointer ${
-                viewMode === 'board' ? 'bg-white text-[#202124] shadow-sm' : 'text-[#5F6368]'
+              onClick={() => setCrmSection('subscribers')}
+              className={`px-3 py-1 rounded-md font-medium cursor-pointer ${
+                crmSection === 'subscribers'
+                  ? 'bg-white text-[#202124] shadow-sm'
+                  : 'text-[#5F6368]'
               }`}
             >
-              <Kanban className="w-3.5 h-3.5" />
-              Pipeline
+              Subscribers ({subscribers.length})
             </button>
           </div>
 
-          <button
-            type="button"
-            disabled={leads.length === 0}
-            onClick={() => {
-              exportLeadsCsv();
-              onNotify('Exported CRM leads to CSV.');
-            }}
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-[#DADCE0] bg-white text-[13px] font-medium text-[#3C4043] hover:bg-[#F8F9FA] disabled:opacity-50 cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" />
-            CSV
-          </button>
+          {crmSection === 'leads' ? (
+            <>
+              <div className="flex items-center gap-1 p-1 bg-[#F1F3F4] rounded-lg">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('table')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[12.5px] font-medium cursor-pointer ${
+                    viewMode === 'table' ? 'bg-white text-[#202124] shadow-sm' : 'text-[#5F6368]'
+                  }`}
+                >
+                  <List className="w-3.5 h-3.5" />
+                  Table
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('board')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[12.5px] font-medium cursor-pointer ${
+                    viewMode === 'board' ? 'bg-white text-[#202124] shadow-sm' : 'text-[#5F6368]'
+                  }`}
+                >
+                  <Kanban className="w-3.5 h-3.5" />
+                  Pipeline
+                </button>
+              </div>
 
-          <button
-            type="button"
-            onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#1A73E8] text-white text-[13px] font-medium hover:bg-[#1765CC] cursor-pointer whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4" />
-            Add lead
-          </button>
-        </div>
-      </div>
-
-      {/* Filters */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 bg-[#F1F3F4] rounded-lg text-[12.5px] overflow-x-auto no-scrollbar max-w-full">
-          {(['All', ...LEAD_STATUSES] as const).map((status) => {
-            const count =
-              status === 'All'
-                ? leads.length
-                : leads.filter((item) => item.status === status).length;
-            return (
               <button
-                key={status}
                 type="button"
-                onClick={() => setStatusFilter(status)}
-                className={`px-3 py-1.5 rounded-md font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                  statusFilter === status
-                    ? 'bg-white text-[#202124] shadow-sm'
-                    : 'text-[#5F6368] hover:text-[#202124]'
-                }`}
+                disabled={leads.length === 0}
+                onClick={() => {
+                  exportLeadsCsv();
+                  onNotify('Exported CRM leads to CSV.');
+                }}
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-[#DADCE0] bg-white text-[13px] font-medium text-[#3C4043] hover:bg-[#F8F9FA] disabled:opacity-50 cursor-pointer"
               >
-                {status} ({count})
+                <Download className="w-3.5 h-3.5" />
+                CSV
               </button>
-            );
-          })}
-        </div>
 
-        <div className="relative">
-          <Search className="w-4 h-4 text-[#5F6368] absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search leads…"
-            className="h-9 pl-9 pr-3 rounded-lg border border-[#DADCE0] bg-white text-[13px] w-52"
-          />
+              <button
+                type="button"
+                onClick={() => setShowAddModal(true)}
+                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#1A73E8] text-white text-[13px] font-medium hover:bg-[#1765CC] cursor-pointer whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4" />
+                Add lead
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              disabled={subscribers.length === 0}
+              onClick={() => {
+                exportSubscribersCsv();
+                onNotify('Exported subscribers to CSV.');
+              }}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-[#DADCE0] bg-white text-[13px] font-medium text-[#3C4043] hover:bg-[#F8F9FA] disabled:opacity-50 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Export CSV
+            </button>
+          )}
         </div>
       </div>
+
+      {crmSection === 'subscribers' ? (
+        <div className="space-y-4">
+          <div className="flex justify-end">
+            <div className="relative">
+              <Search className="w-4 h-4 text-[#5F6368] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={subSearch}
+                onChange={(e) => setSubSearch(e.target.value)}
+                placeholder="Search subscribers…"
+                className="h-9 pl-9 pr-3 rounded-lg border border-[#DADCE0] bg-white text-[13px] w-64"
+              />
+            </div>
+          </div>
+
+          <div className="bg-white border border-[#DADCE0] rounded-xl overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-[13px] border-collapse">
+                <thead>
+                  <tr className="border-b border-[#E8EAED] bg-[#F8F9FA] text-[#5F6368] font-medium">
+                    <th className="py-2.5 px-5">Email address</th>
+                    <th className="py-2.5 px-3">Capture source</th>
+                    <th className="py-2.5 px-3">Page path</th>
+                    <th className="py-2.5 px-3">Subscribed</th>
+                    <th className="py-2.5 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E8EAED]">
+                  {filteredSubscribers.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-12 text-center text-[#5F6368]">
+                        {subscribers.length === 0
+                          ? 'No newsletter subscribers captured yet. Footer and Popup signups automatically save to Firestore here.'
+                          : 'No subscribers match your search.'}
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredSubscribers.map((sub) => (
+                      <tr key={sub.id} className="hover:bg-[#F8F9FA]">
+                        <td className="py-3 px-5 font-medium text-[#202124]">{sub.email}</td>
+                        <td className="py-3 px-3 text-[#5F6368]">{sub.source}</td>
+                        <td className="py-3 px-3 font-mono text-[12px] text-[#5F6368]">
+                          {sub.pagePath || '/'}
+                        </td>
+                        <td className="py-3 px-3 text-[#5F6368] whitespace-nowrap tabular-nums">
+                          {new Date(sub.createdAt).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                          })}
+                        </td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          {confirmDeleteSubId === sub.id ? (
+                            <span className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  void deleteSubscriber(sub.id)
+                                    .then(() => {
+                                      setConfirmDeleteSubId(null);
+                                      onNotify(`Removed subscriber "${sub.email}".`);
+                                    })
+                                    .catch(() => onNotify('Could not delete subscriber.'));
+                                }}
+                                className="text-[12px] font-semibold text-[#D93025] cursor-pointer"
+                              >
+                                Confirm
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteSubId(null)}
+                                className="text-[12px] text-[#5F6368] cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteSubId(sub.id)}
+                              className="p-1.5 rounded text-[#5F6368] hover:text-[#D93025] hover:bg-[#FCE8E6] cursor-pointer"
+                              title="Remove subscriber"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* Filters */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-1 p-1 bg-[#F1F3F4] rounded-lg text-[12.5px] overflow-x-auto no-scrollbar max-w-full">
+              {(['All', ...LEAD_STATUSES] as const).map((status) => {
+                const count =
+                  status === 'All'
+                    ? leads.length
+                    : leads.filter((item) => item.status === status).length;
+                return (
+                  <button
+                    key={status}
+                    type="button"
+                    onClick={() => setStatusFilter(status)}
+                    className={`px-3 py-1.5 rounded-md font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                      statusFilter === status
+                        ? 'bg-white text-[#202124] shadow-sm'
+                        : 'text-[#5F6368] hover:text-[#202124]'
+                    }`}
+                  >
+                    {status} ({count})
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="relative">
+              <Search className="w-4 h-4 text-[#5F6368] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search leads…"
+                className="h-9 pl-9 pr-3 rounded-lg border border-[#DADCE0] bg-white text-[13px] w-52"
+              />
+            </div>
+          </div>
 
       {viewMode === 'table' ? (
         <div className="bg-white border border-[#DADCE0] rounded-xl overflow-hidden">
@@ -353,6 +511,8 @@ export function AdminLeads({ initialLeadId, onClearInitialLead, onNotify }: Admi
             );
           })}
         </div>
+      )}
+        </>
       )}
 
       {/* Slide-over Lead Detail Drawer */}

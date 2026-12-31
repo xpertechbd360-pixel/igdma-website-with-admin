@@ -203,6 +203,84 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidCustomPage(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'navLabel', 'eyebrow', 'headline', 'subheadline',
+          'sections', 'ctaLabel', 'ctaPath', 'status', 'showInNav',
+          'showInFooter', 'noindex', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'navLabel', 'eyebrow', 'headline', 'subheadline',
+          'heroImage', 'sections', 'ctaLabel', 'ctaPath', 'status', 'showInNav',
+          'showInFooter', 'noindex', 'seo', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidString(data.title, 1, 160) &&
+        isValidString(data.navLabel, 1, 48) &&
+        isValidString(data.eyebrow, 0, 120) &&
+        isValidString(data.headline, 1, 200) &&
+        isValidString(data.subheadline, 0, 600) &&
+        (!('heroImage' in data) || isValidString(data.heroImage, 0, 2048)) &&
+        isValidMapArray(data.sections, 20) &&
+        isValidString(data.ctaLabel, 0, 60) &&
+        isValidString(data.ctaPath, 0, 256) &&
+        data.status in ['published', 'draft'] &&
+        data.showInNav is bool &&
+        data.showInFooter is bool &&
+        data.noindex is bool &&
+        (!('seo' in data) || isValidEntitySeo(data.seo)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPopup(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'enabled', 'priority', 'layout', 'theme', 'eyebrow',
+          'headline', 'description', 'bullets', 'ctaLabel', 'ctaPath',
+          'dismissLabel', 'includeLeadForm', 'leadFormMode', 'successMessage',
+          'showCloseButton', 'backdropBlur', 'triggerType', 'triggerDelaySeconds',
+          'triggerScrollPercent', 'targetScope', 'targetPaths', 'excludePaths',
+          'deviceTarget', 'frequency', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'enabled', 'priority', 'layout', 'theme', 'eyebrow',
+          'headline', 'description', 'bullets', 'image', 'ctaLabel', 'ctaPath',
+          'dismissLabel', 'includeLeadForm', 'leadFormMode', 'successMessage',
+          'showCloseButton', 'backdropBlur', 'triggerType', 'triggerDelaySeconds',
+          'triggerScrollPercent', 'targetScope', 'targetPaths', 'excludePaths',
+          'deviceTarget', 'frequency', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidString(data.name, 1, 120) &&
+        data.enabled is bool &&
+        data.priority is number && data.priority >= 0 && data.priority <= 100 &&
+        data.layout in ['center_modal', 'bottom_right', 'bottom_left', 'top_banner'] &&
+        data.theme in ['light', 'blue_accent', 'dark_slate'] &&
+        isValidString(data.eyebrow, 0, 100) &&
+        isValidString(data.headline, 1, 180) &&
+        isValidString(data.description, 0, 600) &&
+        isValidStringArray(data.bullets, 8) &&
+        (!('image' in data) || isValidString(data.image, 0, 2048)) &&
+        isValidString(data.ctaLabel, 0, 60) &&
+        isValidString(data.ctaPath, 0, 256) &&
+        isValidString(data.dismissLabel, 0, 60) &&
+        data.includeLeadForm is bool &&
+        data.leadFormMode in ['none', 'email_only', 'audit_mini'] &&
+        isValidString(data.successMessage, 0, 240) &&
+        data.showCloseButton is bool &&
+        data.backdropBlur is bool &&
+        data.triggerType in ['delay', 'scroll', 'exit_intent', 'immediate'] &&
+        data.triggerDelaySeconds is number && data.triggerDelaySeconds >= 0 && data.triggerDelaySeconds <= 300 &&
+        data.triggerScrollPercent is number && data.triggerScrollPercent >= 5 && data.triggerScrollPercent <= 100 &&
+        data.targetScope in ['all', 'specific'] &&
+        isValidStringArray(data.targetPaths, 25) &&
+        isValidStringArray(data.excludePaths, 25) &&
+        data.deviceTarget in ['all', 'desktop', 'mobile'] &&
+        data.frequency in ['once_per_session', 'once_per_day', 'once_per_week', 'every_visit'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     function isValidLead(data) {
       return data.keys().hasAll([
           'name', 'email', 'phone', 'website', 'services', 'budget', 'message',
@@ -220,11 +298,21 @@ service cloud.firestore {
         isValidStringArray(data.services, 25) &&
         isValidString(data.budget, 0, 80) &&
         isValidString(data.message, 0, 2000) &&
-        data.source in ['Audit Form', 'Manual Entry'] &&
+        data.source in ['Audit Form', 'Manual Entry', 'Popup'] &&
         data.status in ['New', 'Contacted', 'Proposal', 'Won', 'Closed'] &&
         isValidString(data.internalNotes, 0, 2000) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
+    }
+
+    function isValidSubscriber(data) {
+      return data.keys().hasAll(['email', 'source', 'pagePath', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'source', 'pagePath', 'createdAt']) &&
+        isValidString(data.email, 3, 180) &&
+        data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$') &&
+        isValidString(data.source, 1, 80) &&
+        isValidString(data.pagePath, 0, 256) &&
+        data.createdAt is timestamp;
     }
 
     function isValidMedia(data) {
@@ -358,6 +446,16 @@ service cloud.firestore {
         (!('maintenanceNoticeEnabled' in data) || data.maintenanceNoticeEnabled is bool) &&
         (!('maintenanceNoticeText' in data) || isValidString(data.maintenanceNoticeText, 0, 240)) &&
         (!('customHeadMeta' in data) || isValidMapArray(data.customHeadMeta, 10)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPagesConfig(data) {
+      return data.keys().hasAll(['pages', 'updatedAt']) &&
+        data.keys().hasOnly(['pages', 'heroMetrics', 'clientBrands', 'testimonials', 'updatedAt']) &&
+        isValidMapArray(data.pages, 30) &&
+        (!('heroMetrics' in data) || isValidMapArray(data.heroMetrics, 8)) &&
+        (!('clientBrands' in data) || isValidStringArray(data.clientBrands, 20)) &&
+        (!('testimonials' in data) || isValidMapArray(data.testimonials, 12)) &&
         data.updatedAt is timestamp;
     }
 
@@ -503,6 +601,46 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(studyId);
     }
 
+    // --- Custom Landing Pages ---
+    match /pages/{pageId} {
+      allow get: if isValidId(pageId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(pageId) &&
+        isValidCustomPage(incoming()) &&
+        incoming().id == pageId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(pageId) &&
+        isValidCustomPage(incoming()) &&
+        incoming().id == pageId &&
+        (!('id' in existing()) || incoming().id == existing().id) &&
+        ((!('createdAt' in existing()) && incoming().createdAt == request.time) || incoming().createdAt == existing().createdAt) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(pageId);
+    }
+
+    // --- Marketing & Conversion Popups ---
+    match /popups/{popupId} {
+      allow get: if isValidId(popupId) && (existing().enabled == true || isAdmin());
+      allow list: if existing().enabled == true || isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(popupId) &&
+        isValidPopup(incoming()) &&
+        incoming().id == popupId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(popupId) &&
+        isValidPopup(incoming()) &&
+        incoming().id == popupId &&
+        (!('id' in existing()) || incoming().id == existing().id) &&
+        ((!('createdAt' in existing()) && incoming().createdAt == request.time) || incoming().createdAt == existing().createdAt) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(popupId);
+    }
+
     // --- CRM Leads (PII strictly admin-only reads; validated public create) ---
     match /leads/{leadId} {
       allow get: if isValidId(leadId) && isAdmin();
@@ -513,7 +651,7 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         (
           isAdmin() || (
-            incoming().source == 'Audit Form' &&
+            incoming().source in ['Audit Form', 'Popup'] &&
             incoming().status == 'New' &&
             incoming().internalNotes == ''
           )
@@ -529,6 +667,17 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(leadId);
     }
 
+    // --- Newsletter Subscribers (PII strictly admin-only reads; validated public create) ---
+    match /subscribers/{subId} {
+      allow get: if isValidId(subId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(subId) &&
+        isValidSubscriber(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(subId);
+    }
+
     // --- Media Library ---
     match /media/{mediaId} {
       allow get: if isValidId(mediaId) && isAdmin();
@@ -540,15 +689,19 @@ service cloud.firestore {
       allow update: if isAdmin() &&
         isValidId(mediaId) &&
         isValidMedia(incoming()) &&
-        incoming().createdAt == existing().createdAt &&
+        (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
         incoming().diff(existing()).affectedKeys().hasOnly(['label', 'category', 'url']);
       allow delete: if isAdmin() && isValidId(mediaId);
     }
 
-    // --- Global Site, SEO & Integrations Settings ---
+    // --- Global Site, SEO, Integrations & Page Control Settings ---
     match /settings/{settingId} {
       allow get: if isValidId(settingId) && (
-        settingId == 'site' || settingId == 'seo' || settingId == 'integrations' || isAdmin()
+        settingId == 'site' ||
+        settingId == 'seo' ||
+        settingId == 'integrations' ||
+        settingId == 'pages' ||
+        isAdmin()
       );
       allow list: if isAdmin();
       allow create, update: if isAdmin() &&
@@ -557,7 +710,8 @@ service cloud.firestore {
         (
           (settingId == 'site' && isValidSettings(incoming())) ||
           (settingId == 'seo' && isValidSeoConfig(incoming())) ||
-          (settingId == 'integrations' && isValidIntegrationsConfig(incoming()))
+          (settingId == 'integrations' && isValidIntegrationsConfig(incoming())) ||
+          (settingId == 'pages' && isValidPagesConfig(incoming()))
         );
       allow delete: if isAdmin() && isValidId(settingId);
     }
@@ -614,7 +768,7 @@ service cloud.firestore {
       allow update: if isAdmin() &&
         isValidId(logId) &&
         isValidNotFoundLog(incoming()) &&
-        incoming().createdAt == existing().createdAt &&
+        (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt) &&
         incoming().lastSeen == request.time;
       allow delete: if isAdmin() && isValidId(logId);
     }

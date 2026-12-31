@@ -158,7 +158,7 @@
         "services": { "type": "array" },
         "budget": { "type": "string", "maxLength": 80 },
         "message": { "type": "string", "maxLength": 2000 },
-        "source": { "type": "string", "enum": ["Audit Form", "Manual Entry"] },
+        "source": { "type": "string", "enum": ["Audit Form", "Manual Entry", "Popup"] },
         "status": { "type": "string", "enum": ["New", "Contacted", "Proposal", "Won", "Closed"] },
         "internalNotes": { "type": "string", "maxLength": 2000 },
         "createdAt": { "type": "string", "format": "date-time" },
@@ -315,6 +315,138 @@
       },
       "required": ["updatedAt"]
     },
+    "PageControlConfig": {
+      "title": "Page Control & Navigation Configuration",
+      "description": "Admin-controlled visibility, labels, ordering, status, and homepage proof blocks stored in settings/pages.",
+      "type": "object",
+      "properties": {
+        "pages": { "type": "array" },
+        "heroMetrics": { "type": "array" },
+        "clientBrands": { "type": "array" },
+        "testimonials": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["pages", "updatedAt"]
+    },
+    "CustomPage": {
+      "title": "Custom Landing Page",
+      "description": "Admin-created custom agency page rendered at #/p/:id with full navigation and status control.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "navLabel": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "eyebrow": { "type": "string", "maxLength": 120 },
+        "headline": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "subheadline": { "type": "string", "maxLength": 600 },
+        "heroImage": { "type": "string", "maxLength": 2048 },
+        "sections": { "type": "array" },
+        "ctaLabel": { "type": "string", "maxLength": 60 },
+        "ctaPath": { "type": "string", "maxLength": 256 },
+        "status": { "type": "string", "enum": ["published", "draft"] },
+        "showInNav": { "type": "boolean" },
+        "showInFooter": { "type": "boolean" },
+        "noindex": { "type": "boolean" },
+        "seo": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "title",
+        "navLabel",
+        "eyebrow",
+        "headline",
+        "subheadline",
+        "sections",
+        "ctaLabel",
+        "ctaPath",
+        "status",
+        "showInNav",
+        "showInFooter",
+        "noindex",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Popup": {
+      "title": "Marketing & Conversion Popup",
+      "description": "Full-control site popup modal/slide-in with triggers, targeting, theme, and lead capture options.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "enabled": { "type": "boolean" },
+        "priority": { "type": "number" },
+        "layout": { "type": "string", "enum": ["center_modal", "bottom_right", "bottom_left", "top_banner"] },
+        "theme": { "type": "string", "enum": ["light", "blue_accent", "dark_slate"] },
+        "eyebrow": { "type": "string", "maxLength": 100 },
+        "headline": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "description": { "type": "string", "maxLength": 600 },
+        "bullets": { "type": "array" },
+        "image": { "type": "string", "maxLength": 2048 },
+        "ctaLabel": { "type": "string", "maxLength": 60 },
+        "ctaPath": { "type": "string", "maxLength": 256 },
+        "dismissLabel": { "type": "string", "maxLength": 60 },
+        "includeLeadForm": { "type": "boolean" },
+        "leadFormMode": { "type": "string", "enum": ["none", "email_only", "audit_mini"] },
+        "successMessage": { "type": "string", "maxLength": 240 },
+        "showCloseButton": { "type": "boolean" },
+        "backdropBlur": { "type": "boolean" },
+        "triggerType": { "type": "string", "enum": ["delay", "scroll", "exit_intent", "immediate"] },
+        "triggerDelaySeconds": { "type": "number" },
+        "triggerScrollPercent": { "type": "number" },
+        "targetScope": { "type": "string", "enum": ["all", "specific"] },
+        "targetPaths": { "type": "array" },
+        "excludePaths": { "type": "array" },
+        "deviceTarget": { "type": "string", "enum": ["all", "desktop", "mobile"] },
+        "frequency": { "type": "string", "enum": ["once_per_session", "once_per_day", "once_per_week", "every_visit"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "name",
+        "enabled",
+        "priority",
+        "layout",
+        "theme",
+        "eyebrow",
+        "headline",
+        "description",
+        "bullets",
+        "ctaLabel",
+        "ctaPath",
+        "dismissLabel",
+        "includeLeadForm",
+        "leadFormMode",
+        "successMessage",
+        "showCloseButton",
+        "backdropBlur",
+        "triggerType",
+        "triggerDelaySeconds",
+        "triggerScrollPercent",
+        "targetScope",
+        "targetPaths",
+        "excludePaths",
+        "deviceTarget",
+        "frequency",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Subscriber": {
+      "title": "Newsletter Subscriber",
+      "description": "Email briefing subscription captured from footer or popups; public create-only, admin-only reads.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "source": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "pagePath": { "type": "string", "maxLength": 256 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "source", "pagePath", "createdAt"]
+    },
     "SeoRedirect": {
       "title": "SEO Redirect Rule",
       "description": "301/302/307/410/451 redirect rules applied at runtime and exportable to server configs.",
@@ -416,9 +548,21 @@
       "schema": { "$ref": "#/entities/CaseStudy" },
       "description": "Public reads for enabled client case studies; full CRUD restricted to verified admins."
     },
+    "/pages/{pageId}": {
+      "schema": { "$ref": "#/entities/CustomPage" },
+      "description": "Public reads for published custom landing pages; full CRUD restricted to verified admins."
+    },
+    "/popups/{popupId}": {
+      "schema": { "$ref": "#/entities/Popup" },
+      "description": "Public reads for enabled popups; full CRUD restricted to verified admins."
+    },
     "/leads/{leadId}": {
       "schema": { "$ref": "#/entities/Lead" },
-      "description": "Public create for contact/audit form submissions; read/update/delete strictly admin-only."
+      "description": "Public create for contact/audit/popup form submissions; read/update/delete strictly admin-only."
+    },
+    "/subscribers/{subId}": {
+      "schema": { "$ref": "#/entities/Subscriber" },
+      "description": "Public create for newsletter email signups; read and delete strictly admin-only."
     },
     "/media/{mediaId}": {
       "schema": { "$ref": "#/entities/Media" },
@@ -426,7 +570,7 @@
     },
     "/settings/{settingId}": {
       "schema": { "$ref": "#/entities/SiteSettings" },
-      "description": "Global site ('site'), SEO ('seo'), and integrations ('integrations') configuration documents readable publicly; writes restricted to admins."
+      "description": "Global site ('site'), SEO ('seo'), integrations ('integrations'), and page control ('pages') configuration documents readable publicly; writes restricted to admins."
     },
     "/redirects/{redirectId}": {
       "schema": { "$ref": "#/entities/SeoRedirect" },

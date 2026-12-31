@@ -575,7 +575,17 @@ export function AdminCaseStudies({
                     <td className="py-3 px-3">
                       <button
                         type="button"
-                        onClick={() => void toggleCaseStudyFeatured(study.id)}
+                        onClick={() => {
+                          void toggleCaseStudyFeatured(study.id)
+                            .then(() =>
+                              onNotify(
+                                study.featured
+                                  ? `Removed "${study.client}" from Homepage Spotlight.`
+                                  : `Featured "${study.client}" on Homepage.`
+                              )
+                            )
+                            .catch(() => onNotify('Could not update case study spotlight.'));
+                        }}
                         title="Toggle Homepage Spotlight"
                         className={`inline-flex items-center gap-1 text-[12px] font-medium cursor-pointer ${
                           study.featured ? 'text-[#B06000]' : 'text-[#80868B] hover:text-[#202124]'
@@ -592,7 +602,17 @@ export function AdminCaseStudies({
                     <td className="py-3 px-3">
                       <button
                         type="button"
-                        onClick={() => void toggleCaseStudyEnabled(study.id)}
+                        onClick={() => {
+                          void toggleCaseStudyEnabled(study.id)
+                            .then(() =>
+                              onNotify(
+                                study.enabled
+                                  ? `Hid "${study.client}" from public site.`
+                                  : `Published "${study.client}" live.`
+                              )
+                            )
+                            .catch(() => onNotify('Could not update case study visibility.'));
+                        }}
                         className={`inline-flex items-center gap-1 text-[12px] font-medium cursor-pointer ${
                           study.enabled ? 'text-[#1E8E3E]' : 'text-[#5F6368]'
                         }`}
@@ -629,9 +649,12 @@ export function AdminCaseStudies({
                           <button
                             type="button"
                             onClick={() => {
-                              void deleteCaseStudy(study.id);
-                              setConfirmDeleteId(null);
-                              onNotify(`Deleted case study "${study.client}".`);
+                              void deleteCaseStudy(study.id)
+                                .then(() => {
+                                  setConfirmDeleteId(null);
+                                  onNotify(`Deleted case study "${study.client}".`);
+                                })
+                                .catch(() => onNotify('Failed to delete case study.'));
                             }}
                             className="text-[12px] font-semibold text-[#D93025] hover:underline cursor-pointer"
                           >

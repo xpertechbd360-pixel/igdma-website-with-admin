@@ -15,8 +15,10 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquarePlus,
   PanelLeftClose,
   PanelLeftOpen,
+  PanelTop,
   Plus,
   RefreshCw,
   Search,
@@ -41,6 +43,8 @@ import { AdminActivityLog } from '../components/admin/AdminActivityLog';
 import { AdminSettings } from '../components/admin/AdminSettings';
 import { AdminTeam } from '../components/admin/AdminTeam';
 import { AdminSeoAudit } from '../components/admin/AdminSeoAudit';
+import { AdminPages } from '../components/admin/AdminPages';
+import { AdminPopups } from '../components/admin/AdminPopups';
 
 type AdminTab =
   | 'dashboard'
@@ -48,6 +52,8 @@ type AdminTab =
   | 'posts'
   | 'services'
   | 'caseStudies'
+  | 'pages'
+  | 'popups'
   | 'leads'
   | 'media'
   | 'seo'
@@ -62,7 +68,9 @@ const TAB_LABELS: Record<AdminTab, string> = {
   posts: 'Posts',
   services: 'Services',
   caseStudies: 'Case Studies',
-  leads: 'CRM Leads',
+  pages: 'Pages',
+  popups: 'Popup Studio',
+  leads: 'CRM & Subscribers',
   media: 'Media Library',
   seo: 'SEO Suite',
   integrations: 'Tags & Chrome',
@@ -88,6 +96,9 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
     posts,
     services,
     caseStudies,
+    customPages,
+    popups,
+    subscribers,
     leads,
     media,
     pageEvents,
@@ -120,6 +131,10 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
   const [editServiceId, setEditServiceId] = useState<string | null>(null);
   const [createCaseStudyTrigger, setCreateCaseStudyTrigger] = useState(false);
   const [editCaseStudyId, setEditCaseStudyId] = useState<string | null>(null);
+  const [createCustomPageTrigger, setCreateCustomPageTrigger] = useState(false);
+  const [editCustomPageId, setEditCustomPageId] = useState<string | null>(null);
+  const [createPopupTrigger, setCreatePopupTrigger] = useState(false);
+  const [editPopupId, setEditPopupId] = useState<string | null>(null);
   const [openLeadId, setOpenLeadId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [signingIn, setSigningIn] = useState(false);
@@ -244,6 +259,36 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
       }
     });
 
+    customPages.forEach((cp) => {
+      if (`${cp.title} ${cp.id} ${cp.headline}`.toLowerCase().includes(q)) {
+        items.push({
+          id: `cp-${cp.id}`,
+          kind: 'Page',
+          title: cp.title,
+          sub: `/p/${cp.id} · ${cp.status}`,
+          onSelect: () => {
+            setEditCustomPageId(cp.id);
+            setActiveTab('pages');
+          },
+        });
+      }
+    });
+
+    popups.forEach((pop) => {
+      if (`${pop.name} ${pop.headline}`.toLowerCase().includes(q)) {
+        items.push({
+          id: `pop-${pop.id}`,
+          kind: 'Popup',
+          title: pop.name,
+          sub: `${pop.layout.replace('_', ' ')} · ${pop.enabled ? 'Active' : 'Paused'}`,
+          onSelect: () => {
+            setEditPopupId(pop.id);
+            setActiveTab('popups');
+          },
+        });
+      }
+    });
+
     media.forEach((m) => {
       if (`${m.label} ${m.category}`.toLowerCase().includes(q)) {
         items.push({
@@ -257,7 +302,7 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
     });
 
     return items.slice(0, 8);
-  }, [globalQuery, posts, services, caseStudies, leads, media]);
+  }, [globalQuery, posts, services, caseStudies, customPages, popups, leads, media]);
 
   const commandActions = useMemo(() => {
     const baseActions: { id: string; group: string; title: string; subtitle: string; run: () => void }[] = [
@@ -292,6 +337,28 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
           setEditCaseStudyId(null);
           setCreateCaseStudyTrigger(true);
           setActiveTab('caseStudies');
+        },
+      },
+      {
+        id: 'act-new-page',
+        group: 'Quick create',
+        title: 'Create custom landing page',
+        subtitle: 'Build a standalone /p/slug page with CTA & sections',
+        run: () => {
+          setEditCustomPageId(null);
+          setCreateCustomPageTrigger(true);
+          setActiveTab('pages');
+        },
+      },
+      {
+        id: 'act-new-popup',
+        group: 'Quick create',
+        title: 'Create popup campaign',
+        subtitle: 'Launch modal, slide-in, or top bar in Popup Studio',
+        run: () => {
+          setEditPopupId(null);
+          setCreatePopupTrigger(true);
+          setActiveTab('popups');
         },
       },
       {
@@ -364,12 +431,43 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
           setActiveTab('caseStudies');
         },
       })),
+      ...customPages.map((cp) => ({
+        id: `rec-cp-${cp.id}`,
+        group: 'Pages',
+        title: cp.title,
+        subtitle: `/p/${cp.id} · ${cp.status}`,
+        run: () => {
+          setEditCustomPageId(cp.id);
+          setActiveTab('pages');
+        },
+      })),
+      ...popups.map((pop) => ({
+        id: `rec-pop-${pop.id}`,
+        group: 'Popups',
+        title: pop.name,
+        subtitle: `${pop.layout} · ${pop.enabled ? 'Active' : 'Paused'}`,
+        run: () => {
+          setEditPopupId(pop.id);
+          setActiveTab('popups');
+        },
+      })),
     ];
 
     return [...baseActions, ...recordMatches]
       .filter((a) => `${a.title} ${a.subtitle} ${a.group}`.toLowerCase().includes(q))
       .slice(0, 12);
-  }, [commandQuery, posts, services, caseStudies, settings.domain, refreshAdminData, exportBackupJson, onNavigate]);
+  }, [
+    commandQuery,
+    posts,
+    services,
+    caseStudies,
+    customPages,
+    popups,
+    settings.domain,
+    refreshAdminData,
+    exportBackupJson,
+    onNavigate,
+  ]);
 
   const handleGoogleSignIn = async () => {
     setSigningIn(true);
@@ -398,6 +496,8 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
     setCreatePostTrigger(false);
     setCreateServiceTrigger(false);
     setCreateCaseStudyTrigger(false);
+    setCreateCustomPageTrigger(false);
+    setCreatePopupTrigger(false);
     setMobileMenuOpen(false);
     setCreateMenuOpen(false);
     setProfileMenuOpen(false);
@@ -532,7 +632,9 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
     { id: 'posts', label: 'Posts', icon: FileText, count: posts.length },
     { id: 'services', label: 'Services', icon: Briefcase, count: services.length },
     { id: 'caseStudies', label: 'Case Studies', icon: Award, count: caseStudies.length },
-    { id: 'leads', label: 'CRM Leads', icon: Users, count: newLeadsCount || undefined },
+    { id: 'pages', label: 'Pages', icon: PanelTop, count: customPages.length || undefined },
+    { id: 'popups', label: 'Popups', icon: MessageSquarePlus, count: popups.filter((p) => p.enabled).length || undefined },
+    { id: 'leads', label: 'CRM & Subscribers', icon: Users, count: newLeadsCount || undefined },
     { id: 'media', label: 'Media Library', icon: Image, count: media.length },
   ];
 
@@ -784,6 +886,32 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
                 <button
                   type="button"
                   onClick={() => {
+                    setEditCustomPageId(null);
+                    setCreateCustomPageTrigger(true);
+                    setActiveTab('pages');
+                    setCreateMenuOpen(false);
+                  }}
+                  className="w-full px-4 py-2 text-left flex items-center gap-2.5 text-[#202124] hover:bg-[#F1F3F4] cursor-pointer"
+                >
+                  <PanelTop className="w-4 h-4 text-[#5F6368]" />
+                  New page
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditPopupId(null);
+                    setCreatePopupTrigger(true);
+                    setActiveTab('popups');
+                    setCreateMenuOpen(false);
+                  }}
+                  className="w-full px-4 py-2 text-left flex items-center gap-2.5 text-[#202124] hover:bg-[#F1F3F4] cursor-pointer"
+                >
+                  <MessageSquarePlus className="w-4 h-4 text-[#5F6368]" />
+                  New popup
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
                     setOpenLeadId(null);
                     setActiveTab('leads');
                     setCreateMenuOpen(false);
@@ -791,7 +919,7 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
                   className="w-full px-4 py-2 text-left flex items-center gap-2.5 text-[#202124] hover:bg-[#F1F3F4] cursor-pointer"
                 >
                   <Users className="w-4 h-4 text-[#5F6368]" />
-                  CRM leads
+                  CRM &amp; Subscribers
                 </button>
                 <button
                   type="button"
@@ -1158,18 +1286,18 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
                     onClick: () => selectTab('services'),
                   },
                   {
-                    label: 'CRM leads',
-                    value: leads.length,
-                    meta: `${newLeadsCount} new · ${wonLeadsCount} won`,
+                    label: 'CRM & Subscribers',
+                    value: leads.length + subscribers.length,
+                    meta: `${newLeadsCount} new leads · ${subscribers.length} subscribers`,
                     accent: '#F9AB00',
                     onClick: () => selectTab('leads'),
                   },
                   {
-                    label: 'Media library',
-                    value: media.length,
-                    meta: 'Synced image URLs',
+                    label: 'Pages & Popups',
+                    value: customPages.length + popups.length,
+                    meta: `${popups.filter((p) => p.enabled).length} active popups · ${wonLeadsCount} won`,
                     accent: '#8430CE',
-                    onClick: () => selectTab('media'),
+                    onClick: () => selectTab('popups'),
                   },
                 ].map((kpi) => (
                   <button
@@ -1400,20 +1528,18 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
                 {[
                   {
-                    title: 'Traffic & Analytics',
-                    desc: `${pageviewsCount} recorded pageviews · ${
-                      integrations.ga4MeasurementId || 'First-party telemetry ready'
-                    }.`,
-                    action: 'Open analytics',
-                    icon: BarChart3,
-                    onClick: () => selectTab('analytics'),
+                    title: 'Page Control & Builder',
+                    desc: `Control menu visibility, order, homepage blocks, and ${customPages.length} custom landing pages.`,
+                    action: 'Manage pages',
+                    icon: PanelTop,
+                    onClick: () => selectTab('pages'),
                   },
                   {
-                    title: 'Case Studies & Proof',
-                    desc: `${caseStudies.filter((c) => c.enabled).length} published wins shown across Homepage & Results.`,
-                    action: 'Manage case studies',
-                    icon: Award,
-                    onClick: () => selectTab('caseStudies'),
+                    title: 'Popup Studio',
+                    desc: `${popups.filter((p) => p.enabled).length} active campaigns with exit-intent, scroll, and lead forms.`,
+                    action: 'Build popups',
+                    icon: MessageSquarePlus,
+                    onClick: () => selectTab('popups'),
                   },
                   {
                     title: 'SEO & URL Inspector',
@@ -1424,7 +1550,7 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
                   },
                   {
                     title: 'Tags & Site Chrome',
-                    desc: 'Configure GA4, GTM, announcement bars, header CTA, and custom meta.',
+                    desc: `Configure ${integrations.ga4MeasurementId || 'GA4'}, GTM, announcement bars, and header CTA.`,
                     action: 'Manage tags',
                     icon: Sliders,
                     onClick: () => selectTab('integrations'),
@@ -1495,6 +1621,31 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
                 setEditCaseStudyId(null);
               }}
               onViewCaseStudy={(id) => onNavigate(`/results/${id}`)}
+              onNotify={notify}
+            />
+          )}
+
+          {activeTab === 'pages' && (
+            <AdminPages
+              initialCreateCustom={createCustomPageTrigger}
+              initialEditCustomId={editCustomPageId}
+              onClearInitial={() => {
+                setCreateCustomPageTrigger(false);
+                setEditCustomPageId(null);
+              }}
+              onPreviewPath={onNavigate}
+              onNotify={notify}
+            />
+          )}
+
+          {activeTab === 'popups' && (
+            <AdminPopups
+              initialCreate={createPopupTrigger}
+              initialEditId={editPopupId}
+              onClearInitial={() => {
+                setCreatePopupTrigger(false);
+                setEditPopupId(null);
+              }}
               onNotify={notify}
             />
           )}

@@ -14,7 +14,14 @@ interface SeoGlobalConfigTabProps {
 }
 
 export function SeoGlobalConfigTab({ mode, onNotify }: SeoGlobalConfigTabProps) {
-  const { settings, seoConfig, updateSeoConfig, publishedPosts, activeServices } = useCms();
+  const {
+    settings,
+    seoConfig,
+    updateSeoConfig,
+    publishedPosts,
+    activeServices,
+    publishedCustomPages,
+  } = useCms();
   const [draft, setDraft] = useState<GlobalSeoConfig>(seoConfig);
   const [foundersInput, setFoundersInput] = useState(seoConfig.founders.join(', '));
   const [sameAsInput, setSameAsInput] = useState(seoConfig.sameAs.join('\n'));
@@ -49,8 +56,15 @@ export function SeoGlobalConfigTab({ mode, onNotify }: SeoGlobalConfigTabProps) 
   );
 
   const sitemapXml = useMemo(
-    () => generateSitemapXml(effectiveDraft, settings, publishedPosts, activeServices),
-    [effectiveDraft, settings, publishedPosts, activeServices]
+    () =>
+      generateSitemapXml(
+        effectiveDraft,
+        settings,
+        publishedPosts,
+        activeServices,
+        publishedCustomPages
+      ),
+    [effectiveDraft, settings, publishedPosts, activeServices, publishedCustomPages]
   );
 
   const robotsTxt = useMemo(

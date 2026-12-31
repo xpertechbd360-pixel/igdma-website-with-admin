@@ -19,12 +19,17 @@ interface HomePageProps {
 }
 
 export function HomePage({ onNavigate, onSelectCategory }: HomePageProps) {
-  const { services, activeServices, activeCaseStudies, publishedPosts, settings } = useCms();
+  const { services, activeServices, activeCaseStudies, publishedPosts, pageControl, settings } =
+    useCms();
   const spotlightStudies = [
     ...activeCaseStudies.filter((c) => c.featured),
     ...activeCaseStudies.filter((c) => !c.featured),
   ].slice(0, 2);
   const flagshipService = activeServices[0] ?? services[0];
+  const heroMetrics = pageControl.heroMetrics.length > 0 ? pageControl.heroMetrics : HERO_METRICS;
+  const clientBrands =
+    pageControl.clientBrands.length > 0 ? pageControl.clientBrands : CLIENT_BRANDS;
+  const leadTestimonial = pageControl.testimonials[0] ?? TESTIMONIALS[0];
   const categorySummary = SERVICE_CATEGORIES.filter((cat) => cat.id !== 'all').map((cat) => ({
     ...cat,
     count: activeServices.filter((s) => s.category === cat.id).length,
@@ -68,7 +73,7 @@ export function HomePage({ onNavigate, onSelectCategory }: HomePageProps) {
                   onClick={() => onNavigate('/services')}
                   className="inline-flex items-center gap-1.5 h-12 text-[15px] font-medium text-[#1A73E8] hover:text-[#174EA6] underline-offset-4 hover:underline transition-colors whitespace-nowrap cursor-pointer"
                 >
-                  Explore all 18 services
+                  Explore all {activeServices.length || services.length} services
                 </button>
               </div>
             </div>
@@ -87,7 +92,7 @@ export function HomePage({ onNavigate, onSelectCategory }: HomePageProps) {
           </div>
 
           <div className="mt-14 pt-10 border-t border-[#E8EAED] grid grid-cols-2 lg:grid-cols-4 gap-8">
-            {HERO_METRICS.map((metric) => (
+            {heroMetrics.map((metric) => (
               <div key={metric.label} className="flex flex-col">
                 <span className="font-display font-semibold text-[32px] lg:text-[36px] leading-none tracking-[-0.02em] text-[#202124] tabular-nums">
                   {metric.value}
@@ -100,12 +105,12 @@ export function HomePage({ onNavigate, onSelectCategory }: HomePageProps) {
             ))}
           </div>
 
-          <div className="mt-10 pt-7 border-t border-[#E8EAED] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="mt-10 pt-1 border-t border-[#E8EAED] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <span className="text-[12px] font-medium text-[#70757A] shrink-0">
               Trusted by marketing & product teams at
             </span>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] font-display font-semibold text-[#5F6368]">
-              {CLIENT_BRANDS.map((brand) => (
+              {clientBrands.map((brand) => (
                 <span key={brand} className="whitespace-nowrap">
                   {brand}
                 </span>
@@ -138,43 +143,45 @@ export function HomePage({ onNavigate, onSelectCategory }: HomePageProps) {
           </div>
 
           <div className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <article
-              onClick={() => onNavigate(`/services/${flagshipService.id}`)}
-              className="md:col-span-2 group rounded-[28px] bg-[#F8F9FA] border border-[#DADCE0] overflow-hidden grid grid-cols-1 sm:grid-cols-12 items-stretch cursor-pointer hover:-translate-y-0.5 transition-transform duration-200"
-            >
-              <div className="sm:col-span-7 p-7 sm:p-8 flex flex-col justify-between">
-                <div>
-                  <p className="text-[12px] font-medium text-[#1A73E8]">
-                    {flagshipService.metaNote}
-                  </p>
-                  <h3 className="mt-3 font-display text-[26px] font-semibold tracking-[-0.02em] leading-[1.2] text-[#202124]">
-                    {flagshipService.title}
-                  </h3>
-                  <p className="mt-3 text-[15px] leading-[1.6] text-[#5F6368]">
-                    {flagshipService.shortDescription}
-                  </p>
+            {flagshipService && (
+              <article
+                onClick={() => onNavigate(`/services/${flagshipService.id}`)}
+                className="md:col-span-2 group rounded-[28px] bg-[#F8F9FA] border border-[#DADCE0] overflow-hidden grid grid-cols-1 sm:grid-cols-12 items-stretch cursor-pointer hover:-translate-y-0.5 transition-transform duration-200"
+              >
+                <div className="sm:col-span-7 p-7 sm:p-8 flex flex-col justify-between">
+                  <div>
+                    <p className="text-[12px] font-medium text-[#1A73E8]">
+                      {flagshipService.metaNote}
+                    </p>
+                    <h3 className="mt-3 font-display text-[26px] font-semibold tracking-[-0.02em] leading-[1.2] text-[#202124]">
+                      {flagshipService.title}
+                    </h3>
+                    <p className="mt-3 text-[15px] leading-[1.6] text-[#5F6368]">
+                      {flagshipService.shortDescription}
+                    </p>
+                  </div>
+                  <div className="mt-7 pt-5 border-t border-[#DADCE0] flex items-center justify-between gap-4">
+                    <span className="text-[13px] font-medium text-[#202124]">
+                      {flagshipService.typicalOutcome}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[14px] font-medium text-[#1A73E8] shrink-0">
+                      Open page
+                      <ArrowUpRight className="w-4 h-4" />
+                    </span>
+                  </div>
                 </div>
-                <div className="mt-7 pt-5 border-t border-[#DADCE0] flex items-center justify-between gap-4">
-                  <span className="text-[13px] font-medium text-[#202124]">
-                    {flagshipService.typicalOutcome}
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-[14px] font-medium text-[#1A73E8] shrink-0">
-                    Open page
-                    <ArrowUpRight className="w-4 h-4" />
-                  </span>
-                </div>
-              </div>
-              {flagshipService.image && (
-                <div className="sm:col-span-5 min-h-[240px]">
-                  <ImageWithFallback
-                    src={flagshipService.image}
-                    alt={flagshipService.title}
-                    className="w-full h-full"
-                    label={flagshipService.title}
-                  />
-                </div>
-              )}
-            </article>
+                {flagshipService.image && (
+                  <div className="sm:col-span-5 min-h-[240px]">
+                    <ImageWithFallback
+                      src={flagshipService.image}
+                      alt={flagshipService.title}
+                      className="w-full h-full"
+                      label={flagshipService.title}
+                    />
+                  </div>
+                )}
+              </article>
+            )}
 
             {categorySummary.map((cat) => (
               <button
@@ -285,13 +292,15 @@ export function HomePage({ onNavigate, onSelectCategory }: HomePageProps) {
             ))}
           </div>
 
-          <blockquote className="mt-12 pt-10 border-t border-[#E8EAED] max-w-3xl">
-            <p className="text-[19px] leading-[1.6] text-[#202124]">“{TESTIMONIALS[0].quote}”</p>
-            <footer className="mt-4 text-[13px] text-[#5F6368]">
-              <strong className="font-semibold text-[#202124]">{TESTIMONIALS[0].author}</strong> ·{' '}
-              {TESTIMONIALS[0].role} · {TESTIMONIALS[0].company}
-            </footer>
-          </blockquote>
+          {leadTestimonial && (
+            <blockquote className="mt-12 pt-10 border-t border-[#E8EAED] max-w-3xl">
+              <p className="text-[19px] leading-[1.6] text-[#202124]">“{leadTestimonial.quote}”</p>
+              <footer className="mt-4 text-[13px] text-[#5F6368]">
+                <strong className="font-semibold text-[#202124]">{leadTestimonial.author}</strong> ·{' '}
+                {leadTestimonial.role} · {leadTestimonial.company}
+              </footer>
+            </blockquote>
+          )}
         </div>
       </section>
 

@@ -168,7 +168,7 @@ export interface SeoCheck {
 }
 
 export interface LinkSuggestion {
-  targetType: 'post' | 'service';
+  targetType: 'post' | 'service' | 'page';
   targetId: string;
   targetTitle: string;
   targetPath: string;
@@ -282,6 +282,23 @@ export interface SeoServiceInput {
   image?: string;
   faq: { question: string; answer: string };
   enabled: boolean;
+  seo?: Partial<EntitySeo>;
+}
+
+export interface SeoPageInput {
+  id: string;
+  title: string;
+  headline?: string;
+  subheadline?: string;
+  eyebrow?: string;
+  sections?: { heading: string; body: string }[];
+  heroImage?: string;
+  ctaLabel?: string;
+  ctaPath?: string;
+  status?: 'published' | 'draft';
+  noindex?: boolean;
+  updatedAt?: string;
+  routePath?: string;
   seo?: Partial<EntitySeo>;
 }
 
@@ -1125,6 +1142,344 @@ export function analyzeServiceSeo(
   };
 }
 
+export function getPageWordCount(page: SeoPageInput): number {
+  const text = [
+    page.title,
+    page.eyebrow || '',
+    page.headline || '',
+    page.subheadline || '',
+    ...(page.sections || []).flatMap((s) => [s.heading, s.body]),
+    ...(page.seo?.faqs || []).flatMap((f) => [f.question, f.answer]),
+    ...(page.seo?.howToSteps || []).flatMap((s) => [s.name, s.text]),
+  ]
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!text) return 0;
+  return text.split(/\s+/).filter(Boolean).length;
+}
+
+export function analyzePageSeo(
+  page: SeoPageInput,
+  config: GlobalSeoConfig,
+  settings: SeoSettingsInput,
+  allPosts: SeoPostInput[] = [],
+  allServices: SeoServiceInput[] = []
+): SeoAnalysisResult {
+  const seo = mergeEntitySeo(page.seo, 'WebPage');
+  const sitename = settings.brandName.toUpperCase() || 'IGDMA';
+  const resolvedTitle = resolveTemplate(
+    seo.metaTitle.trim() || '%title% %sep% %sitename%',
+    {
+      title: page.title || page.headline || 'Untitled Page',
+      sitename,
+      sep: config.titleSeparator || '—',
+      category: page.eyebrow || 'Page',
+    }
+  );
+  const firstBody = (page.sections?.[0]?.body || '').trim().slice(0, 160);
+  const resolvedDescription = (
+    seo.metaDescription.trim() ||
+    page.subheadline?.trim() ||
+    firstBody
+  ).trim();
+
+  const bodyText = [
+    page.title,
+    page.eyebrow || '',
+    page.headline || '',
+    page.subheadline || '',
+    ...(page.sections || []).flatMap((s) => [s.heading, s.body]),
+    ...(seo.faqs || []).flatMap((f) => [f.question, f.answer]),
+  ]
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const bodyLower = bodyText.toLowerCase();
+  const words = bodyText ? bodyText.split(/\s+/).filter(Boolean) : [];
+  const wordCount = words.length;
+  const first100Words = words.slice(0, 100).join(' ').toLowerCase();
+  const headingsText = [
+    page.headline || '',
+    ...(page.sections || []).map((s) => s.heading),
+  ]
+    .join(' ')
+    .toLowerCase();
+  const slugLower = (page.routePath || `/p/${page.id || ''}`).toLowerCase();
+
+  const primaryKeyword = (seo.focusKeywords[0] || '').trim();
+  const kwLower = primaryKeyword.toLowerCase();
+  const secondaryKeywords = seo.focusKeywords.slice(1).filter(Boolean);
+
+  const keywordCount = kwLower ? countKeywordOccurrences(bodyText, kwLower) : 0;
+  const kwWordCount = kwLower ? kwLower.split(/\s+/).length : 1;
+  const keywordDensity =
+    wordCount > 0 && kwLower
+      ? Number((((keywordCount * kwWordCount) / wordCount) * 100).toFixed(2))
+      : 0;
+
+  const titlePixels = estimateTitlePixels(resolvedTitle);
+  const titleChars = resolvedTitle.length;
+  const descChars = resolvedDescription.length;
+  const titleLower = resolvedTitle.toLowerCase();
+
+  const hasNumberInTitle = /\d+/.test(resolvedTitle);
+  const hasPowerWord = POWER_WORDS.some((w) => titleLower.includes(w));
+  const kwIndexInTitle = kwLower ? titleLower.indexOf(kwLower) : -1;
+  const faqCount = (seo.faqs || []).filter((f) => f.question.trim() && f.answer.trim()).length;
+  const sectionCount = (page.sections || []).filter((s) => s.heading.trim() || s.body.trim()).length;
+
+  const checks: SeoCheck[] = [
+    {
+      id: 'page-kw-set',
+      group: 'Basic SEO',
+      label: 'Focus keyword configured',
+      detail: primaryKeyword
+        ? `Primary keyword: "${primaryKeyword}"${secondaryKeywords.length ? ` (+${secondaryKeywords.length} secondary)` : ''}`
+        : 'Add a primary focus keyword to analyze this page.',
+      status: primaryKeyword ? 'pass' : 'fail',
+      weight: 10,
+    },
+    {
+      id: 'page-kw-title',
+      group: 'Basic SEO',
+      label: 'Focus keyword in SEO title',
+      detail: !primaryKeyword
+        ? 'No focus keyword set.'
+        : titleLower.includes(kwLower)
+          ? 'Found in SEO title.'
+          : `Include "${primaryKeyword}" inside the SEO title.`,
+      status: primaryKeyword && titleLower.includes(kwLower) ? 'pass' : 'fail',
+      weight: 10,
+    },
+    {
+      id: 'page-kw-desc',
+      group: 'Basic SEO',
+      label: 'Focus keyword in meta description',
+      detail: !primaryKeyword
+        ? 'No focus keyword set.'
+        : resolvedDescription.toLowerCase().includes(kwLower)
+          ? 'Found in meta description.'
+          : 'Add the focus keyword naturally in the meta description.',
+      status:
+        primaryKeyword && resolvedDescription.toLowerCase().includes(kwLower) ? 'pass' : 'fail',
+      weight: 8,
+    },
+    {
+      id: 'page-kw-url',
+      group: 'Basic SEO',
+      label: 'Focus keyword in page URL slug',
+      detail: !primaryKeyword
+        ? 'No focus keyword set.'
+        : slugLower.includes(kwLower.replace(/\s+/g, '-')) ||
+            slugLower.includes(kwLower.split(/\s+/)[0])
+          ? `Matched in URL "${page.routePath || `/p/${page.id}`}".`
+          : 'Consider aligning the URL slug with your primary keyword.',
+      status:
+        primaryKeyword &&
+        (slugLower.includes(kwLower.replace(/\s+/g, '-')) ||
+          slugLower.includes(kwLower.split(/\s+/)[0]))
+          ? 'pass'
+          : 'warn',
+      weight: 6,
+    },
+    {
+      id: 'page-kw-intro',
+      group: 'Basic SEO',
+      label: 'Focus keyword in opening hero/intro copy',
+      detail: !primaryKeyword
+        ? 'No focus keyword set.'
+        : first100Words.includes(kwLower)
+          ? 'Appears in the opening 100 words.'
+          : 'Mention your focus keyword early in the headline or subheadline.',
+      status: primaryKeyword && first100Words.includes(kwLower) ? 'pass' : 'warn',
+      weight: 6,
+    },
+    {
+      id: 'page-word-count',
+      group: 'Basic SEO',
+      label: 'Landing page copy depth',
+      detail: `${wordCount} words (recommended: 300+ for landing pages, 600+ for pillar pages).`,
+      status: wordCount >= 300 ? 'pass' : wordCount >= 140 ? 'warn' : 'fail',
+      weight: 8,
+    },
+    {
+      id: 'page-kw-heading',
+      group: 'Additional',
+      label: 'Focus keyword in H1/H2 headings',
+      detail: !primaryKeyword
+        ? 'No focus keyword set.'
+        : headingsText.includes(kwLower)
+          ? 'Primary keyword appears in page headings.'
+          : 'Include the focus keyword in the H1 headline or a section H2.',
+      status: primaryKeyword && headingsText.includes(kwLower) ? 'pass' : 'warn',
+      weight: 6,
+    },
+    {
+      id: 'page-kw-density',
+      group: 'Additional',
+      label: 'Keyword density balance',
+      detail: primaryKeyword
+        ? `${keywordDensity}% (${keywordCount} exact matches · ideal 0.4%–2.5%).`
+        : 'Set a focus keyword to measure density.',
+      status:
+        primaryKeyword && keywordDensity >= 0.4 && keywordDensity <= 2.6
+          ? 'pass'
+          : primaryKeyword && keywordCount > 0
+            ? 'warn'
+            : 'fail',
+      weight: 6,
+    },
+    {
+      id: 'page-image',
+      group: 'Additional',
+      label: 'Hero / OpenGraph social image ready',
+      detail:
+        page.heroImage || seo.ogImage
+          ? 'Social / hero image configured.'
+          : 'Add a hero image or OpenGraph social image.',
+      status: page.heroImage || seo.ogImage ? 'pass' : 'warn',
+      weight: 5,
+    },
+    {
+      id: 'page-desc-len',
+      group: 'Additional',
+      label: 'Meta description length',
+      detail: `${descChars} chars (target 110–160 characters for snippets).`,
+      status: descChars >= 110 && descChars <= 165 ? 'pass' : descChars >= 60 ? 'warn' : 'fail',
+      weight: 6,
+    },
+    {
+      id: 'page-title-len',
+      group: 'Title Readability',
+      label: 'SERP title pixel width & length',
+      detail: `${titleChars} chars · ~${titlePixels}px (ideal 30–60 chars, <= 580px).`,
+      status:
+        titleChars >= 30 && titleChars <= 62 && titlePixels <= 600
+          ? 'pass'
+          : titleChars >= 20 && titleChars <= 72
+            ? 'warn'
+            : 'fail',
+      weight: 6,
+    },
+    {
+      id: 'page-title-front',
+      group: 'Title Readability',
+      label: 'Focus keyword near start of title',
+      detail:
+        kwIndexInTitle >= 0 && kwIndexInTitle <= Math.max(20, Math.floor(resolvedTitle.length * 0.5))
+          ? 'Front-loaded in the first half of the title.'
+          : 'Place the primary keyword earlier in the title.',
+      status:
+        kwIndexInTitle >= 0 && kwIndexInTitle <= Math.max(20, Math.floor(resolvedTitle.length * 0.5))
+          ? 'pass'
+          : 'warn',
+      weight: 4,
+    },
+    {
+      id: 'page-title-power',
+      group: 'Title Readability',
+      label: 'Power word or number in title',
+      detail:
+        hasNumberInTitle || hasPowerWord
+          ? `${hasNumberInTitle ? 'Contains a number' : ''}${hasNumberInTitle && hasPowerWord ? ' & ' : ''}${hasPowerWord ? 'power word' : ''}.`
+          : 'Add a specific year, number, or conversion power word to lift CTR.',
+      status: hasNumberInTitle || hasPowerWord ? 'pass' : 'warn',
+      weight: 4,
+    },
+    {
+      id: 'page-sections',
+      group: 'Content & E-E-A-T',
+      label: 'Structured content sections',
+      detail: `${sectionCount} section(s) on this page (2+ helps users & crawlers scan key topics).`,
+      status: sectionCount >= 2 ? 'pass' : sectionCount >= 1 ? 'warn' : 'fail',
+      weight: 6,
+    },
+    {
+      id: 'page-cta',
+      group: 'Content & E-E-A-T',
+      label: 'Conversion CTA configured',
+      detail: page.ctaLabel
+        ? `Primary CTA "${page.ctaLabel}" → ${page.ctaPath || '/contact'}`
+        : 'Add a clear CTA button label and destination path.',
+      status: page.ctaLabel ? 'pass' : 'warn',
+      weight: 4,
+    },
+    {
+      id: 'page-geo-schema',
+      group: 'AI / GEO Search',
+      label: 'Structured JSON-LD schema & FAQ rich snippet',
+      detail: `Schema: ${seo.schemaType}${faqCount > 0 ? ` + ${faqCount} FAQ rich snippet Q&As` : ''}`,
+      status: seo.schemaType && faqCount > 0 ? 'pass' : 'warn',
+      weight: 8,
+    },
+    {
+      id: 'page-geo-indexable',
+      group: 'AI / GEO Search',
+      label: 'Search & AI indexability allowed',
+      detail:
+        seo.robots.index && !page.noindex
+          ? 'robots: index, follow'
+          : 'Currently set to NOINDEX.',
+      status: seo.robots.index && !page.noindex ? 'pass' : 'warn',
+      weight: 5,
+    },
+  ];
+
+  const linkSuggestions: LinkSuggestion[] = [];
+  allServices.forEach((svc) => {
+    const keyPhrase = svc.title.split('&')[0].trim().toLowerCase();
+    if (keyPhrase.length >= 4 && bodyLower.includes(keyPhrase)) {
+      linkSuggestions.push({
+        targetType: 'service',
+        targetId: svc.id,
+        targetTitle: svc.title,
+        targetPath: `/services/${svc.id}`,
+        anchorText: svc.title.split('&')[0].trim(),
+        reason: 'Matches service keyword in page copy',
+      });
+    }
+  });
+  allPosts.forEach((other) => {
+    const otherKw = other.seo?.focusKeywords?.[0]?.trim();
+    if (otherKw && bodyLower.includes(otherKw.toLowerCase())) {
+      linkSuggestions.push({
+        targetType: 'post',
+        targetId: other.id,
+        targetTitle: other.title,
+        targetPath: `/insights/${other.id}`,
+        anchorText: otherKw,
+        reason: `Mentions "${otherKw}" focus keyword`,
+      });
+    }
+  });
+
+  return {
+    overallScore: computeGroupScore(checks, [
+      'Basic SEO',
+      'Additional',
+      'Title Readability',
+      'Content & E-E-A-T',
+      'AI / GEO Search',
+    ]),
+    basicScore: computeGroupScore(checks, ['Basic SEO', 'Additional']),
+    readabilityScore: computeGroupScore(checks, ['Title Readability', 'Content & E-E-A-T']),
+    geoScore: computeGroupScore(checks, ['AI / GEO Search']),
+    wordCount,
+    titleChars,
+    titlePixels,
+    descChars,
+    keywordDensity,
+    keywordCount,
+    primaryKeyword,
+    resolvedTitle,
+    resolvedDescription,
+    checks,
+    linkSuggestions: linkSuggestions.slice(0, 6),
+  };
+}
+
 // Beyond RankMath: Keyword Cannibalization Detector
 export function detectCannibalization(
   posts: SeoPostInput[],
@@ -1365,8 +1720,9 @@ export function generateJsonLdGraph(params: {
   settings: SeoSettingsInput;
   post?: SeoPostInput;
   service?: SeoServiceInput;
+  page?: SeoPageInput;
 }) {
-  const { pageKind, routePath, title, description, config, settings, post, service } = params;
+  const { pageKind, routePath, title, description, config, settings, post, service, page } = params;
   const baseUrl = cleanDomainUrl(settings.domain);
   const pageUrl = `${baseUrl}/#${routePath}`;
   const graph: Record<string, unknown>[] = [
@@ -1398,6 +1754,11 @@ export function generateJsonLdGraph(params: {
     crumbs.push({ name: 'Services', item: `${baseUrl}/#/services` });
     crumbs.push({
       name: service.seo?.breadcrumbTitle || service.title,
+      item: pageUrl,
+    });
+  } else if (pageKind === 'page' && page && routePath !== '/') {
+    crumbs.push({
+      name: page.seo?.breadcrumbTitle || page.title || title.split('—')[0].trim(),
       item: pageUrl,
     });
   } else if (routePath !== '/') {
@@ -1509,6 +1870,57 @@ export function generateJsonLdGraph(params: {
         })),
       });
     }
+  } else if (pageKind === 'page' && page) {
+    const seo = mergeEntitySeo(page.seo, 'WebPage');
+    const pageNode: Record<string, unknown> = {
+      '@type': seo.schemaType || 'WebPage',
+      '@id': `${pageUrl}#primary`,
+      name: page.headline || page.title,
+      headline: title,
+      description,
+      url: pageUrl,
+      image: seo.ogImage || page.heroImage || config.defaultOgImage,
+      publisher: { '@id': `${baseUrl}/#organization` },
+      dateModified: page.updatedAt || undefined,
+      keywords: seo.focusKeywords.filter(Boolean).join(', ') || undefined,
+      isPartOf: { '@id': `${baseUrl}/#website` },
+    };
+
+    if (seo.schemaType === 'HowTo' && seo.howToSteps.length > 0) {
+      pageNode.step = seo.howToSteps
+        .filter((s) => s.name.trim())
+        .map((s, idx) => ({
+          '@type': 'HowToStep',
+          position: idx + 1,
+          name: s.name,
+          text: s.text,
+        }));
+    }
+
+    if (seo.ratingValue && seo.ratingCount) {
+      pageNode.aggregateRating = {
+        '@type': 'AggregateRating',
+        ratingValue: seo.ratingValue,
+        reviewCount: seo.ratingCount,
+      };
+    }
+
+    graph.push(pageNode);
+
+    const faqItems = (seo.faqs || []).filter((f) => f.question.trim() && f.answer.trim());
+    if (faqItems.length > 0) {
+      graph.push({
+        '@type': 'FAQPage',
+        mainEntity: faqItems.map((f) => ({
+          '@type': 'Question',
+          name: f.question,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: f.answer,
+          },
+        })),
+      });
+    }
   }
 
   return {
@@ -1522,7 +1934,8 @@ export function generateSitemapXml(
   config: GlobalSeoConfig,
   settings: SeoSettingsInput,
   posts: SeoPostInput[],
-  services: SeoServiceInput[]
+  services: SeoServiceInput[],
+  customPages: SeoPageInput[] = []
 ): string {
   const baseUrl = cleanDomainUrl(settings.domain);
   const today = new Date().toISOString().slice(0, 10);
@@ -1585,6 +1998,21 @@ export function generateSitemapXml(
         });
       });
   }
+
+  customPages
+    .filter((cp) => cp.status === 'published' && !cp.noindex && cp.seo?.robots?.index !== false)
+    .forEach((cp) => {
+      const path = `/p/${cp.id}`;
+      if (excluded.has(path.toLowerCase())) return;
+      entries.push({
+        loc: `${baseUrl}/#${path}`,
+        changefreq: config.defaultChangeFreq || 'monthly',
+        priority: cp.seo?.pillarContent ? '0.9' : '0.8',
+        lastmod: cp.updatedAt ? cp.updatedAt.slice(0, 10) : today,
+        image: cp.seo?.ogImage || cp.heroImage,
+        imageTitle: cp.title,
+      });
+    });
 
   const ns = [
     'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"',

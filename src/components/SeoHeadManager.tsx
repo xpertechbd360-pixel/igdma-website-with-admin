@@ -7,6 +7,7 @@ import {
   generateJsonLdGraph,
   mergeEntitySeo,
   resolveTemplate,
+  SeoPageInput,
 } from '../lib/seoEngine';
 
 interface SeoHeadManagerProps {
@@ -49,6 +50,8 @@ export function SeoHeadManager({ path, route, onNavigate }: SeoHeadManagerProps)
   const {
     posts,
     services,
+    customPages,
+    pageControl,
     settings,
     seoConfig,
     integrations,
@@ -97,14 +100,21 @@ export function SeoHeadManager({ path, route, onNavigate }: SeoHeadManagerProps)
     if (
       path.startsWith('/services/') ||
       path.startsWith('/insights/') ||
-      path.startsWith('/results/')
+      path.startsWith('/results/') ||
+      path.startsWith('/case-studies/')
+    ) {
+      return;
+    }
+    if (
+      route.page === 'custom-page' &&
+      customPages.some((p) => p.id === route.id && p.status === 'published')
     ) {
       return;
     }
     if (loggedPathsRef.current.has(path)) return;
     loggedPathsRef.current.add(path);
     void logNotFoundPath(path);
-  }, [path, route.page, seoConfig.enable404Monitor, logNotFoundPath]);
+  }, [path, route, customPages, seoConfig.enable404Monitor, logNotFoundPath]);
 
   // 2b. First-party pageview telemetry + dynamic GA4 / GTM / Google Ads / Microsoft Clarity tags
   useEffect(() => {
@@ -193,13 +203,93 @@ export function SeoHeadManager({ path, route, onNavigate }: SeoHeadManagerProps)
     let pageKind: 'home' | 'post' | 'service' | 'page' = 'page';
     let activePost = undefined;
     let activeService = undefined;
+    let activePage: SeoPageInput | undefined = undefined;
+    let ogTitleOverride = '';
+    let ogDescriptionOverride = '';
 
     if (route.page === 'home') {
       pageKind = 'home';
       canonical = `${baseUrl}/`;
+      const homeCtrl = pageControl.pages.find((p) => p.id === 'home');
+      if (homeCtrl?.seo) {
+        const homeSeo = mergeEntitySeo(homeCtrl.seo, 'WebPage');
+        if (homeSeo.metaTitle) {
+          title = resolveTemplate(homeSeo.metaTitle, {
+            title: homeCtrl.customTitle || homeCtrl.defaultTitle || settings.fullName,
+            sitename,
+            sep,
+          });
+        } else if (homeCtrl.customTitle) {
+          title = homeCtrl.customTitle;
+        }
+        if (homeSeo.metaDescription) description = homeSeo.metaDescription;
+        if (homeSeo.canonicalUrl) canonical = homeSeo.canonicalUrl;
+        if (homeSeo.ogImage) ogImage = homeSeo.ogImage;
+        ogTitleOverride = homeSeo.ogTitle;
+        ogDescriptionOverride = homeSeo.ogDescription;
+        twitterCard = homeSeo.twitterCard;
+        robotsContent =
+          homeCtrl.noindex || homeCtrl.status === 'hidden'
+            ? 'noindex, nofollow'
+            : buildRobotsContent(homeSeo.robots);
+        activePage = {
+          id: homeCtrl.id,
+          title: homeCtrl.customTitle || homeCtrl.defaultTitle || title,
+          headline: settings.heroHeadline,
+          subheadline: settings.heroSubheadline,
+          routePath: '/',
+          seo: homeSeo,
+        };
+      } else {
+        if (homeCtrl?.customTitle) {
+          title = homeCtrl.customTitle;
+        }
+        if (homeCtrl?.noindex || homeCtrl?.status === 'hidden') {
+          robotsContent = 'noindex, nofollow';
+        }
+      }
     } else if (route.page === 'admin') {
       title = `Admin Console ${sep} ${sitename}`;
       robotsContent = 'noindex, nofollow';
+    } else if (route.page === 'custom-page') {
+      const custom = customPages.find((p) => p.id === route.id);
+      if (custom) {
+        const pageSeo = mergeEntitySeo(custom.seo, 'WebPage');
+        activePage = {
+          id: custom.id,
+          title: custom.title,
+          headline: custom.headline,
+          subheadline: custom.subheadline,
+          eyebrow: custom.eyebrow,
+          sections: custom.sections,
+          heroImage: custom.heroImage,
+          ctaLabel: custom.ctaLabel,
+          ctaPath: custom.ctaPath,
+          status: custom.status,
+          noindex: custom.noindex,
+          updatedAt: custom.updatedAt,
+          routePath: `/p/${custom.id}`,
+          seo: pageSeo,
+        };
+        title = resolveTemplate(pageSeo.metaTitle || '%title% %sep% %sitename%', {
+          title: custom.title,
+          sitename,
+          sep,
+        });
+        description = pageSeo.metaDescription || custom.subheadline || description;
+        canonical = pageSeo.canonicalUrl || `${baseUrl}/#/p/${custom.id}`;
+        ogImage = pageSeo.ogImage || custom.heroImage || ogImage;
+        ogTitleOverride = pageSeo.ogTitle;
+        ogDescriptionOverride = pageSeo.ogDescription;
+        twitterCard = pageSeo.twitterCard;
+        robotsContent =
+          custom.noindex || custom.status !== 'published'
+            ? 'noindex, nofollow'
+            : buildRobotsContent(pageSeo.robots);
+      } else {
+        title = `Page Not Found ${sep} ${sitename}`;
+        robotsContent = 'noindex, nofollow';
+      }
     } else if (route.page === 'insight-detail') {
       const post = posts.find((p) => p.id === route.id);
       if (post) {
@@ -216,6 +306,8 @@ export function SeoHeadManager({ path, route, onNavigate }: SeoHeadManagerProps)
         description = seo.metaDescription || post.excerpt || post.deck || description;
         canonical = seo.canonicalUrl || `${baseUrl}/#/insights/${post.id}`;
         ogImage = seo.ogImage || post.image || ogImage;
+        ogTitleOverride = seo.ogTitle;
+        ogDescriptionOverride = seo.ogDescription;
         twitterCard = seo.twitterCard;
         robotsContent = buildRobotsContent(seo.robots);
       }
@@ -234,6 +326,8 @@ export function SeoHeadManager({ path, route, onNavigate }: SeoHeadManagerProps)
         description = seo.metaDescription || svc.shortDescription || description;
         canonical = seo.canonicalUrl || `${baseUrl}/#/services/${svc.id}`;
         ogImage = seo.ogImage || svc.image || ogImage;
+        ogTitleOverride = seo.ogTitle;
+        ogDescriptionOverride = seo.ogDescription;
         twitterCard = seo.twitterCard;
         robotsContent = buildRobotsContent(seo.robots);
       }
@@ -250,13 +344,49 @@ export function SeoHeadManager({ path, route, onNavigate }: SeoHeadManagerProps)
         contact: 'Contact & Free Audit',
         blueprint: 'Growth Blueprint',
       };
-      const label = pageTitles[route.page];
-      if (label) {
-        title = resolveTemplate(`%title% %sep% %sitename%`, {
-          title: label,
-          sitename,
-          sep,
-        });
+      const ctrlKey = route.page === 'result-detail' ? 'results' : route.page;
+      const ctrl = pageControl.pages.find((p) => p.id === ctrlKey);
+      const label = ctrl?.customTitle || pageTitles[route.page] || ctrl?.defaultTitle;
+      if (ctrl?.seo && route.page !== 'result-detail') {
+        const pageSeo = mergeEntitySeo(ctrl.seo, 'WebPage');
+        title = resolveTemplate(
+          pageSeo.metaTitle || (ctrl.customTitle ? ctrl.customTitle : '%title% %sep% %sitename%'),
+          {
+            title: label || ctrl.defaultTitle || title,
+            sitename,
+            sep,
+          }
+        );
+        if (pageSeo.metaDescription) description = pageSeo.metaDescription;
+        if (pageSeo.canonicalUrl) canonical = pageSeo.canonicalUrl;
+        if (pageSeo.ogImage) ogImage = pageSeo.ogImage;
+        ogTitleOverride = pageSeo.ogTitle;
+        ogDescriptionOverride = pageSeo.ogDescription;
+        twitterCard = pageSeo.twitterCard;
+        robotsContent =
+          ctrl.noindex || ctrl.status === 'hidden'
+            ? 'noindex, nofollow'
+            : buildRobotsContent(pageSeo.robots);
+        activePage = {
+          id: ctrl.id,
+          title: label || ctrl.defaultTitle,
+          subheadline: pageSeo.metaDescription || description,
+          routePath: path,
+          seo: pageSeo,
+        };
+      } else {
+        if (label) {
+          title = ctrl?.customTitle
+            ? ctrl.customTitle
+            : resolveTemplate(`%title% %sep% %sitename%`, {
+                title: label,
+                sitename,
+                sep,
+              });
+        }
+        if (ctrl?.noindex || ctrl?.status === 'hidden') {
+          robotsContent = 'noindex, nofollow';
+        }
       }
     }
 
@@ -269,11 +399,11 @@ export function SeoHeadManager({ path, route, onNavigate }: SeoHeadManagerProps)
     upsertMeta('meta[property="og:site_name"]', { property: 'og:site_name', content: sitename });
     upsertMeta('meta[property="og:title"]', {
       property: 'og:title',
-      content: activePost?.seo?.ogTitle || activeService?.seo?.ogTitle || title,
+      content: ogTitleOverride || title,
     });
     upsertMeta('meta[property="og:description"]', {
       property: 'og:description',
-      content: activePost?.seo?.ogDescription || activeService?.seo?.ogDescription || description,
+      content: ogDescriptionOverride || description,
     });
     upsertMeta('meta[property="og:url"]', { property: 'og:url', content: canonical });
     upsertMeta('meta[property="og:image"]', { property: 'og:image', content: ogImage });
@@ -281,11 +411,11 @@ export function SeoHeadManager({ path, route, onNavigate }: SeoHeadManagerProps)
     upsertMeta('meta[name="twitter:card"]', { name: 'twitter:card', content: twitterCard });
     upsertMeta('meta[name="twitter:title"]', {
       name: 'twitter:title',
-      content: activePost?.seo?.ogTitle || activeService?.seo?.ogTitle || title,
+      content: ogTitleOverride || title,
     });
     upsertMeta('meta[name="twitter:description"]', {
       name: 'twitter:description',
-      content: activePost?.seo?.ogDescription || activeService?.seo?.ogDescription || description,
+      content: ogDescriptionOverride || description,
     });
     upsertMeta('meta[name="twitter:image"]', { name: 'twitter:image', content: ogImage });
     if (seoConfig.twitterHandle) {
@@ -332,6 +462,7 @@ export function SeoHeadManager({ path, route, onNavigate }: SeoHeadManagerProps)
         settings,
         post: activePost,
         service: activeService,
+        page: activePage,
       });
       let script = document.head.querySelector<HTMLScriptElement>(
         'script#igdma-dynamic-jsonld'
@@ -344,7 +475,7 @@ export function SeoHeadManager({ path, route, onNavigate }: SeoHeadManagerProps)
       }
       script.textContent = JSON.stringify(schemaGraph);
     }
-  }, [path, route, posts, services, settings, seoConfig]);
+  }, [path, route, posts, services, customPages, pageControl, settings, seoConfig]);
 
   return null;
 }

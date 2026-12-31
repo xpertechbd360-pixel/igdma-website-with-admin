@@ -5,6 +5,7 @@ export const STATIC_ROUTES = new Set([
   '/services',
   '/solutions',
   '/results',
+  '/case-studies',
   '/tools',
   '/insights',
   '/pricing',

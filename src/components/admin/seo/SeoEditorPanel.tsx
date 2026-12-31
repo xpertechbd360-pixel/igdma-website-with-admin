@@ -16,6 +16,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
+  analyzePageSeo,
   analyzePostSeo,
   analyzeServiceSeo,
   buildRobotsContent,
@@ -26,15 +27,17 @@ import {
   SCHEMA_TYPES,
   SchemaType,
   SeoCheck,
+  SeoPageInput,
   SeoPostInput,
   SeoServiceInput,
 } from '../../../lib/seoEngine';
 import { MediaAsset, useCms } from '../../../lib/cmsStore';
 
 interface SeoEditorPanelProps {
-  mode: 'post' | 'service';
+  mode: 'post' | 'service' | 'page';
   post?: SeoPostInput;
   service?: SeoServiceInput;
+  page?: SeoPageInput;
   value?: EntitySeo;
   onChange: (next: EntitySeo) => void;
   media: MediaAsset[];
@@ -56,12 +59,14 @@ export function SeoEditorPanel({
   mode,
   post,
   service,
+  page,
   value,
   onChange,
   media,
 }: SeoEditorPanelProps) {
-  const { settings, seoConfig, posts } = useCms();
-  const defaultSchema: SchemaType = mode === 'post' ? 'BlogPosting' : 'Service';
+  const { settings, seoConfig, posts, services } = useCms();
+  const defaultSchema: SchemaType =
+    mode === 'post' ? 'BlogPosting' : mode === 'service' ? 'Service' : 'WebPage';
   const seo = useMemo(() => mergeEntitySeo(value, defaultSchema), [value, defaultSchema]);
 
   const [tab, setTab] = useState<'general' | 'advanced' | 'schema' | 'social'>('general');
@@ -75,19 +80,24 @@ export function SeoEditorPanel({
 
   const analysis = useMemo(() => {
     if (mode === 'post' && post) {
-      return analyzePostSeo({ ...post, seo }, seoConfig, settings, posts, []);
+      return analyzePostSeo({ ...post, seo }, seoConfig, settings, posts, services);
     }
     if (mode === 'service' && service) {
       return analyzeServiceSeo({ ...service, seo }, seoConfig, settings);
     }
+    if (mode === 'page' && page) {
+      return analyzePageSeo({ ...page, seo }, seoConfig, settings, posts, services);
+    }
     return null;
-  }, [mode, post, service, seo, seoConfig, settings, posts]);
+  }, [mode, post, service, page, seo, seoConfig, settings, posts, services]);
 
   const baseUrl = cleanDomainUrl(settings.domain);
   const routePath =
     mode === 'post'
       ? `/insights/${post?.id || 'your-slug'}`
-      : `/services/${service?.id || 'your-service'}`;
+      : mode === 'service'
+        ? `/services/${service?.id || 'your-service'}`
+        : page?.routePath || `/p/${page?.id || 'your-page'}`;
   const fullDisplayUrl = seo.canonicalUrl.trim() || `${baseUrl}/#${routePath}`;
 
   const schemaJson = useMemo(() => {
@@ -102,11 +112,12 @@ export function SeoEditorPanel({
         settings,
         post: mode === 'post' && post ? { ...post, seo } : undefined,
         service: mode === 'service' && service ? { ...service, seo } : undefined,
+        page: mode === 'page' && page ? { ...page, seo } : undefined,
       }),
       null,
       2
     );
-  }, [analysis, mode, routePath, seoConfig, settings, post, service, seo]);
+  }, [analysis, mode, routePath, seoConfig, settings, post, service, page, seo]);
 
   const update = (patch: Partial<EntitySeo>) => {
     onChange({ ...seo, ...patch });
@@ -154,7 +165,9 @@ export function SeoEditorPanel({
   );
 
   const previewOgImage =
-    seo.ogImage || (mode === 'post' ? post?.image : service?.image) || seoConfig.defaultOgImage;
+    seo.ogImage ||
+    (mode === 'post' ? post?.image : mode === 'service' ? service?.image : page?.heroImage) ||
+    seoConfig.defaultOgImage;
   const previewOgTitle = seo.ogTitle || analysis.resolvedTitle;
   const previewOgDesc = seo.ogDescription || analysis.resolvedDescription;
 
@@ -363,7 +376,11 @@ export function SeoEditorPanel({
                 value={seo.metaTitle}
                 onChange={(e) => update({ metaTitle: e.target.value })}
                 placeholder={
-                  mode === 'post' ? seoConfig.postTitleTemplate : seoConfig.serviceTitleTemplate
+                  mode === 'post'
+                    ? seoConfig.postTitleTemplate
+                    : mode === 'service'
+                      ? seoConfig.serviceTitleTemplate
+                      : '%title% %sep% %sitename%'
                 }
                 className="w-full h-9 px-3 rounded-lg border border-[#DADCE0] text-[13px]"
               />
