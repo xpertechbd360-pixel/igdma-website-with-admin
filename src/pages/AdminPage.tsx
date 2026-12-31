@@ -27,11 +27,13 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sliders,
+  Sparkles,
   Users,
   X,
 } from 'lucide-react';
 import { LeadStatus, useCms } from '../lib/cmsStore';
 import { BOOTSTRAPPED_ADMIN_EMAIL } from '../lib/firebase';
+import { AgentNavigationTarget } from '../lib/adminAgentExecutor';
 import { AdminPosts } from '../components/admin/AdminPosts';
 import { AdminServices } from '../components/admin/AdminServices';
 import { AdminCaseStudies } from '../components/admin/AdminCaseStudies';
@@ -45,6 +47,7 @@ import { AdminTeam } from '../components/admin/AdminTeam';
 import { AdminSeoAudit } from '../components/admin/AdminSeoAudit';
 import { AdminPages } from '../components/admin/AdminPages';
 import { AdminPopups } from '../components/admin/AdminPopups';
+import { AdminAiDrawer } from '../components/admin/AdminAiDrawer';
 
 type AdminTab =
   | 'dashboard'
@@ -148,6 +151,7 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
   const [commandOpen, setCommandOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState('');
   const [commandIdx, setCommandIdx] = useState(0);
+  const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const commandInputRef = useRef<HTMLInputElement>(null);
 
@@ -167,12 +171,17 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
         setCommandIdx(0);
         return;
       }
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'j') {
+        event.preventDefault();
+        setAiDrawerOpen((prev) => !prev);
+        return;
+      }
       const target = event.target as HTMLElement | null;
       const inInput =
         target?.tagName === 'INPUT' ||
         target?.tagName === 'TEXTAREA' ||
         target?.tagName === 'SELECT';
-      if (event.key === '/' && !inInput && !commandOpen) {
+      if (event.key === '/' && !inInput && !commandOpen && !aiDrawerOpen) {
         event.preventDefault();
         searchInputRef.current?.focus();
       } else if (event.key === 'Escape') {
@@ -181,11 +190,12 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
         setProfileMenuOpen(false);
         setMobileMenuOpen(false);
         setCommandOpen(false);
+        setAiDrawerOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [commandOpen]);
+  }, [commandOpen, aiDrawerOpen]);
 
   useEffect(() => {
     if (commandOpen) {
@@ -306,6 +316,13 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
 
   const commandActions = useMemo(() => {
     const baseActions: { id: string; group: string; title: string; subtitle: string; run: () => void }[] = [
+      {
+        id: 'act-open-ai-agent',
+        group: 'AI Copilot',
+        title: 'Open AI Admin Copilot (⌘J)',
+        subtitle: 'Create pages, edit posts, update SEO or site settings via AI',
+        run: () => setAiDrawerOpen(true),
+      },
       {
         id: 'act-new-post',
         group: 'Quick create',
@@ -501,6 +518,25 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
     setMobileMenuOpen(false);
     setCreateMenuOpen(false);
     setProfileMenuOpen(false);
+  };
+
+  const handleAiNavigateTarget = (target: AgentNavigationTarget) => {
+    if (target.publicPath && !target.adminTab) {
+      onNavigate(target.publicPath);
+      return;
+    }
+    if (target.adminTab) {
+      selectTab(target.adminTab);
+      if (target.entityId) {
+        if (target.adminTab === 'posts') setEditPostId(target.entityId);
+        else if (target.adminTab === 'services') setEditServiceId(target.entityId);
+        else if (target.adminTab === 'caseStudies') setEditCaseStudyId(target.entityId);
+        else if (target.adminTab === 'pages') setEditCustomPageId(target.entityId);
+        else if (target.adminTab === 'popups') setEditPopupId(target.entityId);
+        else if (target.adminTab === 'leads') setOpenLeadId(target.entityId);
+      }
+      setAiDrawerOpen(false);
+    }
   };
 
   if (!authReady) {
@@ -812,8 +848,22 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
           )}
         </div>
 
-        {/* Right: Command Palette, Quick Create, Sync, Live Site, Account Avatar */}
+        {/* Right: AI Copilot, Command Palette, Quick Create, Sync, Live Site, Account Avatar */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setCreateMenuOpen(false);
+              setProfileMenuOpen(false);
+              setAiDrawerOpen(true);
+            }}
+            title="Open AI Admin Copilot (Ctrl+J or Cmd+J)"
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#1A73E8]/35 bg-[#E8F0FE] text-[12.5px] font-medium text-[#174EA6] hover:bg-[#D2E3FC] cursor-pointer whitespace-nowrap"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">AI Agent</span>
+          </button>
+
           <button
             type="button"
             onClick={() => {
@@ -1765,6 +1815,13 @@ export function AdminPage({ onNavigate }: AdminPageProps) {
           </div>
         </div>
       )}
+
+      <AdminAiDrawer
+        open={aiDrawerOpen}
+        onClose={() => setAiDrawerOpen(false)}
+        onNavigateTarget={handleAiNavigateTarget}
+        onNotify={notify}
+      />
     </div>
   );
 }

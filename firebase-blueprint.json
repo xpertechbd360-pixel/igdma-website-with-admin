@@ -533,6 +533,22 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["email", "addedBy", "createdAt"]
+    },
+    "AiAgentRun": {
+      "title": "Admin AI Agent Run",
+      "description": "Authenticated admin AI command history and structured CMS action summary.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string", "format": "email", "maxLength": 180 },
+        "modelId": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "reply": { "type": "string", "maxLength": 4000 },
+        "actionsSummary": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "actorUid", "actorEmail", "modelId", "prompt", "reply", "actionsSummary", "createdAt"]
     }
   },
   "firestore": {
@@ -595,6 +611,10 @@
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminUser" },
       "description": "Admin RBAC grant documents managed exclusively by existing verified admins."
+    },
+    "/aiAgentRuns/{runId}": {
+      "schema": { "$ref": "#/entities/AiAgentRun" },
+      "description": "Admin-only log of Admin AI Agent runs and executed changes."
     }
   }
 }

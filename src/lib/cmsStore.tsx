@@ -294,6 +294,24 @@ export interface AdminRecord {
   createdAt: string;
 }
 
+export interface AiAgentRunActionSummary {
+  type: string;
+  targetId: string;
+  label: string;
+  status: string;
+}
+
+export interface AiAgentRun {
+  id: string;
+  actorUid: string;
+  actorEmail: string;
+  modelId: string;
+  prompt: string;
+  reply: string;
+  actionsSummary: AiAgentRunActionSummary[];
+  createdAt: string;
+}
+
 interface CmsState {
   posts: CmsPost[];
   services: CmsService[];
@@ -1145,6 +1163,7 @@ interface CmsContextValue {
   integrations: IntegrationsConfig;
   pageEvents: PageEvent[];
   activityLogs: ActivityLog[];
+  aiAgentRuns: AiAgentRun[];
   storageError: string | null;
   clearStorageError: () => void;
   // Firebase Auth & Sync status
@@ -1254,6 +1273,14 @@ interface CmsContextValue {
   clearNotFoundLogs: () => Promise<void>;
   bulkUpdatePostSeo: (updates: { id: string; seo: EntitySeo }[]) => Promise<void>;
   bulkUpdateServiceSeo: (updates: { id: string; seo: EntitySeo }[]) => Promise<void>;
+  saveAiAgentRun: (input: {
+    modelId: string;
+    prompt: string;
+    reply: string;
+    actionsSummary: AiAgentRunActionSummary[];
+  }) => Promise<AiAgentRun | null>;
+  deleteAiAgentRun: (runId: string) => Promise<void>;
+  clearAiAgentRuns: () => Promise<void>;
   exportBackupJson: () => void;
   importBackupJson: (jsonText: string) => Promise<{ ok: boolean; error?: string }>;
   exportLeadsCsv: () => void;
@@ -1373,6 +1400,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
   const [notFoundLogs, setNotFoundLogs] = useState<NotFoundLog[]>([]);
   const [pageEvents, setPageEvents] = useState<PageEvent[]>([]);
   const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
+  const [aiAgentRuns, setAiAgentRuns] = useState<AiAgentRun[]>([]);
   const [storageError, setStorageError] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -1782,6 +1810,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         notFoundSnap,
         pageEventsSnap,
         activityLogsSnap,
+        aiAgentRunsSnap,
       ] = await Promise.all([
         getDocs(query(collection(db, 'posts'), limit(100))),
         getDocs(query(collection(db, 'services'), limit(100))),
@@ -1801,6 +1830,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         getDocs(query(collection(db, 'notFoundLogs'), limit(100))),
         getDocs(query(collection(db, 'pageEvents'), limit(250))),
         getDocs(query(collection(db, 'activityLogs'), limit(150))),
+        getDocs(query(collection(db, 'aiAgentRuns'), limit(40))),
       ]);
 
       let anySeeded = false;
@@ -2168,6 +2198,30 @@ export function CmsProvider({ children }: { children: ReactNode }) {
       loadedLogs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       setActivityLogs(loadedLogs);
 
+      const loadedAgentRuns: AiAgentRun[] = [];
+      aiAgentRunsSnap.forEach((docSnap) => {
+        const d = docSnap.data();
+        loadedAgentRuns.push({
+          id: String(d.id ?? docSnap.id),
+          actorUid: String(d.actorUid ?? ''),
+          actorEmail: String(d.actorEmail ?? ''),
+          modelId: String(d.modelId ?? 'gemini-helium'),
+          prompt: String(d.prompt ?? ''),
+          reply: String(d.reply ?? ''),
+          actionsSummary: Array.isArray(d.actionsSummary)
+            ? d.actionsSummary.map((item: Record<string, unknown>) => ({
+                type: String(item?.type ?? ''),
+                targetId: String(item?.targetId ?? ''),
+                label: String(item?.label ?? ''),
+                status: String(item?.status ?? ''),
+              }))
+            : [],
+          createdAt: toIsoString(d.createdAt),
+        });
+      });
+      loadedAgentRuns.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      setAiAgentRuns(loadedAgentRuns);
+
       setFirestoreSeeded(anySeeded);
       setState((prev) => ({
         posts: loadedPosts.length > 0 ? loadedPosts : prev.posts,
@@ -2206,6 +2260,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
   const signOutUser = useCallback(async () => {
     await signOut(auth);
     setIsAdmin(false);
+    setAiAgentRuns([]);
     setState((prev) => ({ ...prev, leads: [] }));
   }, []);
 
@@ -3670,6 +3725,77 @@ export function CmsProvider({ children }: { children: ReactNode }) {
     [state.services]
   );
 
+  const saveAiAgentRun = useCallback<CmsContextValue['saveAiAgentRun']>(
+    async (input) => {
+      const current = auth.currentUser;
+      if (!current || !isAdmin) return null;
+      const runId = `airun-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      const nowIso = new Date().toISOString();
+      const sanitizedActions = (input.actionsSummary || []).slice(0, 12).map((a) => ({
+        type: utf8Slice(a.type || 'action', 64),
+        targetId: utf8Slice(a.targetId || '', 128),
+        label: utf8Slice(a.label || a.type || 'Change', 160),
+        status: utf8Slice(a.status || 'planned', 32),
+      }));
+      const payload = {
+        id: runId,
+        actorUid: utf8Slice(current.uid, 128),
+        actorEmail: utf8Slice(current.email || 'admin@igdma.com', 180),
+        modelId: utf8Slice(input.modelId || 'gemini-helium', 120) || 'gemini-helium',
+        prompt: utf8Slice(input.prompt.trim() || 'Admin request', 4000) || 'Admin request',
+        reply: utf8Slice(input.reply.trim(), 4000),
+        actionsSummary: sanitizedActions,
+        createdAt: serverTimestamp(),
+      };
+      try {
+        await setDoc(doc(db, 'aiAgentRuns', runId), payload);
+        const created: AiAgentRun = {
+          id: runId,
+          actorUid: payload.actorUid,
+          actorEmail: payload.actorEmail,
+          modelId: payload.modelId,
+          prompt: payload.prompt,
+          reply: payload.reply,
+          actionsSummary: sanitizedActions,
+          createdAt: nowIso,
+        };
+        setAiAgentRuns((prev) => [created, ...prev].slice(0, 40));
+        return created;
+      } catch (error) {
+        console.warn('Could not persist AI agent run log:', error);
+        return null;
+      }
+    },
+    [isAdmin]
+  );
+
+  const deleteAiAgentRun = useCallback(async (runId: string) => {
+    try {
+      await deleteDoc(doc(db, 'aiAgentRuns', runId));
+      setAiAgentRuns((prev) => prev.filter((r) => r.id !== runId));
+      setStorageError(null);
+    } catch (error) {
+      setStorageError('Failed to delete AI agent run log.');
+      handleFirestoreError(error, OperationType.DELETE, `aiAgentRuns/${runId}`);
+    }
+  }, []);
+
+  const clearAiAgentRuns = useCallback(async () => {
+    if (aiAgentRuns.length === 0) return;
+    try {
+      const batch = writeBatch(db);
+      aiAgentRuns.forEach((run) => {
+        batch.delete(doc(db, 'aiAgentRuns', run.id));
+      });
+      await batch.commit();
+      setAiAgentRuns([]);
+      setStorageError(null);
+    } catch (error) {
+      setStorageError('Failed to clear AI agent run history.');
+      handleFirestoreError(error, OperationType.DELETE, 'aiAgentRuns/clear');
+    }
+  }, [aiAgentRuns]);
+
   const exportBackupJson = useCallback(() => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -3866,6 +3992,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
       integrations,
       pageEvents,
       activityLogs,
+      aiAgentRuns,
       storageError,
       clearStorageError: () => setStorageError(null),
       projectId: FIREBASE_PROJECT_ID,
@@ -3935,6 +4062,9 @@ export function CmsProvider({ children }: { children: ReactNode }) {
       clearNotFoundLogs,
       bulkUpdatePostSeo,
       bulkUpdateServiceSeo,
+      saveAiAgentRun,
+      deleteAiAgentRun,
+      clearAiAgentRuns,
       exportBackupJson,
       importBackupJson,
       exportLeadsCsv,
@@ -3953,6 +4083,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
       integrations,
       pageEvents,
       activityLogs,
+      aiAgentRuns,
       redirects,
       linkRules,
       notFoundLogs,
@@ -4021,6 +4152,9 @@ export function CmsProvider({ children }: { children: ReactNode }) {
       clearNotFoundLogs,
       bulkUpdatePostSeo,
       bulkUpdateServiceSeo,
+      saveAiAgentRun,
+      deleteAiAgentRun,
+      clearAiAgentRuns,
       exportBackupJson,
       importBackupJson,
       exportLeadsCsv,

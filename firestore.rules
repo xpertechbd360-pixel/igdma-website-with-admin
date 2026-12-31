@@ -541,6 +541,23 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function isValidAiAgentRun(data) {
+      return data.keys().hasAll([
+          'id', 'actorUid', 'actorEmail', 'modelId', 'prompt', 'reply', 'actionsSummary', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'actorUid', 'actorEmail', 'modelId', 'prompt', 'reply', 'actionsSummary', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidString(data.actorUid, 1, 128) &&
+        isValidString(data.actorEmail, 3, 180) &&
+        isValidString(data.modelId, 1, 120) &&
+        isValidString(data.prompt, 1, 4000) &&
+        isValidString(data.reply, 0, 4000) &&
+        isValidMapArray(data.actionsSummary, 12) &&
+        data.createdAt is timestamp;
+    }
+
     // --- Posts (CMS Blog) ---
     match /posts/{postId} {
       allow get: if isValidId(postId) && (existing().status == 'published' || isAdmin());
@@ -808,6 +825,20 @@ service cloud.firestore {
         incoming().createdAt == request.time;
       allow update: if false;
       allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // --- Admin AI Agent Run History (Strictly Admin-Only) ---
+    match /aiAgentRuns/{runId} {
+      allow get: if isValidId(runId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(runId) &&
+        isValidAiAgentRun(incoming()) &&
+        incoming().id == runId &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(runId);
     }
   }
 }
